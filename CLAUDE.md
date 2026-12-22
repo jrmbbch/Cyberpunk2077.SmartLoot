@@ -45,6 +45,7 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 - Seuls les fichiers `.script` sont compilés. Le compilateur ignore les `.reds` en annonçant tout de même un succès : compiler aussi un témoin volontairement faux, qui doit échouer.
 - Préférer `@wrapMethod` à `@replaceMethod`, pour cohabiter avec les autres mods. Dans une méthode enveloppée, l'originale s'appelle par son propre nom, et les membres s'atteignent par `this.`.
 - Prendre la `GameInstance` sur un objet du jeu (`player.GetGame()`). `GetGameInstance()` échoue sans message depuis un contrôleur d'interface ou un `ScriptableSystem` ajouté par un mod.
+- `StrReplaceAll` modifie aussi le texte passé en premier argument (constaté en jeu) : ne jamais lui donner une variable réutilisée ensuite, et se méfier de même de `StrReplace`.
 - `GetPlayerControlledObject()` peut être vide au menu principal : toujours vérifier l'objet avant de s'en servir.
 - Une fonction de tableau s'appelle sur une variable, pas sur le résultat d'une fonction.
 - Préfixer par le nom du mod les classes, méthodes et champs ajoutés, ainsi que les noms de fichiers : deux mods ne doivent pas se heurter.
