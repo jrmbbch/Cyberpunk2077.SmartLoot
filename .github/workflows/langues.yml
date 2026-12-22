@@ -1,0 +1,17 @@
+﻿name: Langues
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier que chaque texte existe dans toutes les langues du jeu
+        shell: pwsh
+        run: ./tools/Verifier-Langues.ps1
