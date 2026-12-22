@@ -1,0 +1,4 @@
+# Sorties de compilation de REDmod
+*.redscripts
+*.redscripts.h64
+REDmodLog.txt
