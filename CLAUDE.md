@@ -4,7 +4,7 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 
 ## Propre à ce mod
 
-- Ne démonter que ce que le mod ou le joueur vient de ramasser, jamais le reste de l'inventaire.
+- Ne démonter que ce que le mod ou le joueur vient de ramasser, jamais le reste de l'inventaire ni les mods rendus par une arme.
 - Inspecter le contenu d'un conteneur avant d'agir, et le laisser intact s'il contient un objet de quête (`gameLootContainerBase.IsQuest()`, étiquette `Quest`).
 - Exclure aussi les étiquettes `UnequipBlocked`, `PermanentFood` et `TakeAndEquip`, les cartes d'accès, les éclats et les mitrailleuses lourdes.
 - `OnItemAddedToInventory` se déclenche pour tout ajout, y compris achat, fabrication et récompense : identifier l'origine avant de démonter.
