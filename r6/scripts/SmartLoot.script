@@ -20,6 +20,12 @@ class SmartLootTick extends DelayCallback
 	}
 }
 
+// Demande d'inscription d'un objet qui peut contenir du butin.
+class SmartLootRegisterRequest extends ScriptableSystemRequest
+{
+	var m_object : weak< GameObject >;
+}
+
 class SmartLootSystem extends ScriptableSystem
 {
 	private var m_objects : array< weak< GameObject > >;
@@ -35,6 +41,8 @@ class SmartLootSystem extends ScriptableSystem
 	private var m_mods : Bool;
 	private var m_junk : Bool;
 	private var m_other : Bool;
+	private var m_traced : array< String >;
+	private var m_playerState : String;
 
 	// « game » doit venir d'un objet du jeu : GetGameInstance() échoue sans message depuis un mod.
 	public static function Get( game : GameInstance ) : SmartLootSystem
@@ -47,14 +55,53 @@ class SmartLootSystem extends ScriptableSystem
 		ScriptLogError( "[SmartLoot] " + text );
 	}
 
-	// Inscrit un objet qui peut contenir du butin. Sans effet au menu principal, où le système peut être absent.
+	// Demande l'inscription d'un objet. Sans effet au menu principal, où le système peut être absent.
+	// Les objets apparaissent sur les fils de chargement du jeu : ne jamais modifier la liste d'ici, le système
+	// traite la demande à son tour.
 	public static function Register( object : weak< GameObject > )
 	{
-		var loot : SmartLootSystem;
-		loot = SmartLootSystem.Get( object.GetGame() );
-		if( loot && !( loot.m_objects.Contains( object ) ) )
+		var request : SmartLootRegisterRequest;
+		if( SmartLootSystem.Get( object.GetGame() ) )
 		{
-			loot.m_objects.PushBack( object );
+			request = new SmartLootRegisterRequest;
+			request.m_object = object;
+			GameInstance.QueueScriptableSystemRequest( object.GetGame(), 'SmartLootSystem', request );
+		}
+	}
+
+	// Appelée par le jeu, qui la trouve par le nom de la demande précédé de « On ».
+	private export function OnSmartLootRegisterRequest( request : SmartLootRegisterRequest )
+	{
+		var object : weak< GameObject >;
+		object = request.m_object;
+		if( object && !( this.m_objects.Contains( object ) ) )
+		{
+			this.m_objects.PushBack( object );
+		}
+	}
+
+	// Trace d'essai : une seule fois par objet et par raison.
+	private function TraceRefusal( object : weak< GameObject >, distance : Float, reason : String )
+	{
+		var text : String;
+		if( distance > 3.0 )
+		{
+			return;
+		}
+		text = ( ( "refus " + NameToString( object.GetClassName() ) ) + ( " " + EntityID.ToDebugString( object.GetEntityID() ) ) ) + ( " : " + reason );
+		if( !( this.m_traced.Contains( text ) ) )
+		{
+			this.m_traced.PushBack( text );
+			SmartLootSystem.Trace( text );
+		}
+	}
+
+	private function TracePlayerState( state : String )
+	{
+		if( state != this.m_playerState )
+		{
+			this.m_playerState = state;
+			SmartLootSystem.Trace( "joueur : " + state );
 		}
 	}
 
@@ -94,6 +141,7 @@ class SmartLootSystem extends ScriptableSystem
 		var i, looted : Int32;
 		var object : weak< GameObject >;
 		var difference : Vector4;
+		var refusal : String;
 		if( run != this.m_run )
 		{
 			return;
@@ -123,9 +171,18 @@ class SmartLootSystem extends ScriptableSystem
 					// La limite de hauteur évite de vider l'étage voisin.
 					if( ( AbsF( difference.Z ) <= 2.5 ) && ( Vector4.Length( difference ) <= this.m_radius ) )
 					{
-						if( this.CanObjectBeLooted( object, player ) && this.Loot( object, player ) )
+						refusal = this.GetRefusal( object, player );
+						if( refusal != "" )
+						{
+							this.TraceRefusal( object, Vector4.Length( difference ), refusal );
+						}
+						else if( this.Loot( object, player ) )
 						{
 							looted += 1;
+						}
+						else
+						{
+							this.TraceRefusal( object, Vector4.Length( difference ), "aucun objet voulu ou transféré" );
 						}
 					}
 				}
@@ -144,11 +201,13 @@ class SmartLootSystem extends ScriptableSystem
 		var state : Int32;
 		if( player.IsReplacer() || !( ScriptedPuppet.IsAlive( player ) ) )
 		{
+			this.TracePlayerState( "autre personnage ou mort" );
 			return false;
 		}
 		state = PlayerPuppet.GetSceneTier( player );
 		if( ( state >= ( ( Int32 )( gamePSMHighLevel.SceneTier2 ) ) ) && ( state <= ( ( Int32 )( gamePSMHighLevel.SceneTier5 ) ) ) )
 		{
+			this.TracePlayerState( "scène " + IntToString( state ) );
 			return false;
 		}
 		if( GameInstance.GetPhotoModeSystem( player.GetGame() ).IsPhotoModeActive() )
@@ -159,30 +218,56 @@ class SmartLootSystem extends ScriptableSystem
 		{
 			return false;
 		}
+		this.TracePlayerState( "libre" );
 		return this.m_vehicle || !( VehicleComponent.IsMountedToVehicle( player.GetGame(), player ) );
 	}
 
-	private function CanObjectBeLooted( object : weak< GameObject >, player : weak< PlayerPuppet > ) : Bool
+	// Renvoie la raison de laisser l'objet en place, ou un texte vide s'il peut être fouillé.
+	private function GetRefusal( object : weak< GameObject >, player : weak< PlayerPuppet > ) : String
 	{
 		var container : weak< gameLootContainerBase >;
 		var lockable : weak< gameContainerObjectBase >;
 		var body : weak< ScriptedPuppet >;
 		if( object.IsQuest() )
 		{
-			return false;
+			return "quête";
 		}
 		container = ( ( gameLootContainerBase )( object ) );
 		if( container )
 		{
-			if( ( ( !( this.m_containers ) || container.IsDisabled() ) || container.IsEmpty() ) || ( container.IsIllegal() || !( container.IsLogicReady() ) ) )
+			if( !( this.m_containers ) )
 			{
-				return false;
+				return "conteneurs exclus";
+			}
+			if( container.IsDisabled() )
+			{
+				return "désactivé";
+			}
+			if( container.IsEmpty() )
+			{
+				return "vide";
+			}
+			if( container.IsIllegal() )
+			{
+				return "vol";
+			}
+			if( !( container.IsLogicReady() ) )
+			{
+				return "pas prêt";
 			}
 			lockable = ( ( gameContainerObjectBase )( object ) );
-			return !( lockable ) || !( lockable.IsLocked( player ) );
+			if( lockable && lockable.IsLocked( player ) )
+			{
+				return "verrouillé";
+			}
+			return "";
 		}
 		body = ( ( ScriptedPuppet )( object ) );
-		return !( body ) || body.IsSmartLootAccessible();
+		if( body && !( body.IsSmartLootAccessible() ) )
+		{
+			return "corps non fouillable";
+		}
+		return "";
 	}
 
 	// Ramasse les objets voulus et renvoie vrai si au moins un l'a été.
