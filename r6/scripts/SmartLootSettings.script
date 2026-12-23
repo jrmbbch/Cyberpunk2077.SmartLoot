@@ -1,0 +1,175 @@
+﻿@module "SmartLoot"
+
+// Réglages de Smart Loot, proposés à tout menu qui suit le format d'échange EASYMS1 d'EasyModSettings
+// (Avi, licence MIT, https://github.com/Avi6481/EasyModSettings). Sans menu, les valeurs par défaut s'appliquent.
+
+// Maillon de Smart Loot dans la chaîne des mods : répond aux demandes qui le concernent, puis les passe au suivant.
+class SmartLootLink extends GenericNotificationBaseAction
+{
+	var m_next : GenericNotificationBaseAction;
+	var m_game : GameInstance;
+
+	public override function Execute( data : IScriptable ) : Bool
+	{
+		var message : ListItemData;
+		var request : String;
+		message = ( ( ListItemData )( data ) );
+		if( message )
+		{
+			request = message.label;
+			if( StrFindFirst( request, "\n" ) >= 0 )
+			{
+				request = StrLeft( request, StrFindFirst( request, "\n" ) );
+			}
+			if( StrBeginsWith( request, "EASYMS1|" ) )
+			{
+				message.label = message.label + this.Answer( request );
+			}
+		}
+		if( this.m_next )
+		{
+			return this.m_next.Execute( data );
+		}
+		return true;
+	}
+
+	private function Answer( request : String ) : String
+	{
+		var parts : array< String >;
+		parts = StrSplit( request, "|" );
+		if( parts.Size() < 2 )
+		{
+			return "";
+		}
+		if( parts[ 1 ] == "ping" )
+		{
+			return "\n##smartloot";
+		}
+		if( parts[ 1 ] == "list" )
+		{
+			return "\n" + SmartLootSettings.GetSpec( this.m_game );
+		}
+		if( parts.Size() < 3 || !( StrBeginsWith( parts[ 2 ], "smartloot." ) ) )
+		{
+			return "";
+		}
+		if( parts[ 1 ] == "get" )
+		{
+			return "\n@@" + FloatToString( SmartLootSettings.Get( this.m_game, parts[ 2 ] ) );
+		}
+		if( parts[ 1 ] == "set" && parts.Size() >= 4 )
+		{
+			SmartLootSettings.Set( this.m_game, parts[ 2 ], StringToFloat( parts[ 3 ], SmartLootSettings.GetDefault( parts[ 2 ] ) ) );
+			return "\n@@ok";
+		}
+		return "";
+	}
+}
+
+class SmartLootSettings
+{
+	// Seul endroit où sont écrites les valeurs par défaut.
+	public static function GetDefault( id : String ) : Float
+	{
+		if( id == "smartloot.radius" )
+		{
+			return 5.0;
+		}
+		if( id == "smartloot.vehicle" )
+		{
+			return 0.0;
+		}
+		return 1.0;
+	}
+
+	public static function GetSpec( game : GameInstance ) : String
+	{
+		var code : String;
+		var text : String;
+		code = SmartLootText.GetLanguage( game );
+		text = "mod|smartloot|Smart Loot|0.1|JRM|-\n";
+		text = text + ( ( "header|" + SmartLootText.GetLootHeader( code ) ) + "\n" );
+		text = text + SmartLootSettings.GetToggle( "smartloot.loot", SmartLootText.GetLootLabel( code ), SmartLootText.GetLootHelp( code ), "-" );
+		text = text + ( ( "slider|smartloot.radius|" + SmartLootText.GetRadiusLabel( code ) ) + ( ( "|" + SmartLootText.GetRadiusHelp( code ) ) + ( ( "|1|15|1|" + IntToString( RoundF( SmartLootSettings.GetDefault( "smartloot.radius" ) ) ) ) + "|0| m|smartloot.loot\n" ) ) );
+		text = text + SmartLootSettings.GetToggle( "smartloot.containers", SmartLootText.GetContainersLabel( code ), SmartLootText.GetContainersHelp( code ), "smartloot.loot" );
+		text = text + SmartLootSettings.GetToggle( "smartloot.vehicle", SmartLootText.GetVehicleLabel( code ), "-", "smartloot.loot" );
+		text = text + SmartLootSettings.GetToggle( "smartloot.weapons", SmartLootText.GetWeaponsLabel( code ), "-", "smartloot.loot" );
+		text = text + SmartLootSettings.GetToggle( "smartloot.clothing", SmartLootText.GetClothingLabel( code ), "-", "smartloot.loot" );
+		text = text + SmartLootSettings.GetToggle( "smartloot.mods", SmartLootText.GetModsLabel( code ), "-", "smartloot.loot" );
+		text = text + SmartLootSettings.GetToggle( "smartloot.junk", SmartLootText.GetJunkLabel( code ), "-", "smartloot.loot" );
+		text = text + SmartLootSettings.GetToggle( "smartloot.other", SmartLootText.GetOtherLabel( code ), SmartLootText.GetOtherHelp( code ), "smartloot.loot" );
+		return text;
+	}
+
+	private static function GetToggle( id : String, label : String, help : String, dependsOn : String ) : String
+	{
+		return ( ( ( "toggle|" + id ) + ( "|" + label ) ) + ( "|" + help ) ) + ( ( ( "|" + IntToString( RoundF( SmartLootSettings.GetDefault( id ) ) ) ) + ( "|" + dependsOn ) ) + "\n" );
+	}
+
+	// StrReplaceAll modifierait aussi l'identifiant reçu : assembler le nom autrement.
+	private static function GetFactName( id : String ) : String
+	{
+		return ( StrBeforeFirst( id, "." ) + "_" ) + StrAfterFirst( id, "." );
+	}
+
+	// Un fait vaut 0 tant qu'il n'a pas été réglé ; sinon, il contient la valeur en centièmes, plus 1.
+	public static function Get( game : GameInstance, id : String ) : Float
+	{
+		var stored : Int32;
+		stored = GameInstance.GetQuestsSystem( game ).GetFactStr( SmartLootSettings.GetFactName( id ) );
+		if( stored <= 0 )
+		{
+			return SmartLootSettings.GetDefault( id );
+		}
+		return ( ( Float )( stored - 1 ) ) / 100.0;
+	}
+
+	public static function Set( game : GameInstance, id : String, value : Float )
+	{
+		GameInstance.GetQuestsSystem( game ).SetFactStr( SmartLootSettings.GetFactName( id ), RoundF( value * 100.0 ) + 1 );
+		SmartLootSystem.Get( game ).LoadSettings( game );
+	}
+
+	// Ajoute le maillon en tête de chaîne, sauf s'il y est déjà.
+	public static function Join( game : GameInstance )
+	{
+		var board : IBlackboard;
+		var head : GenericNotificationBaseAction;
+		var probe : ListItemData;
+		var link : SmartLootLink;
+		board = GameInstance.GetBlackboardSystem( game ).Get( GetAllBlackboardDefs().UIGameData );
+		if( !( board ) )
+		{
+			return;
+		}
+		head = ( ( GenericNotificationBaseAction )( board.GetVariant( GetAllBlackboardDefs().UIGameData.UIjailbreakData ) ) );
+		if( head )
+		{
+			probe = new ListItemData;
+			probe.label = "EASYMS1|ping";
+			head.Execute( probe );
+			if( StrFindFirst( probe.label, "\n##smartloot" ) >= 0 )
+			{
+				return;
+			}
+		}
+		link = new SmartLootLink;
+		link.m_next = head;
+		link.m_game = game;
+		head = link;
+		board.SetVariant( GetAllBlackboardDefs().UIGameData.UIjailbreakData, head );
+	}
+}
+
+// Le menu pause précède toujours l'ouverture d'un menu de réglages : rejoindre la chaîne ici suffit.
+@wrapMethod(PauseMenuGameController)
+function PopulateMenuItemList()
+{
+	var owner : GameObject;
+	owner = ( ( GameObject )( this.GetPlayerControlledObject() ) );
+	if( owner )
+	{
+		SmartLootSettings.Join( owner.GetGame() );
+	}
+	PopulateMenuItemList();
+}

@@ -6,7 +6,8 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 
 - Ne démonter que ce que le mod ou le joueur vient de ramasser, jamais le reste de l'inventaire ni les mods rendus par une arme.
 - Inspecter le contenu d'un conteneur avant d'agir, et le laisser intact s'il contient un objet de quête (`gameLootContainerBase.IsQuest()`, étiquette `Quest`).
-- Exclure aussi les étiquettes `UnequipBlocked`, `PermanentFood` et `TakeAndEquip`, les cartes d'accès, les éclats et les mitrailleuses lourdes.
+- Ne ni ramasser ni démonter les objets étiquetés `UnequipBlocked`, `TakeAndEquip` ou `Permanent…Food`, les cartes d'accès et les mitrailleuses lourdes. Les éclats se ramassent mais ne se démontent pas.
+- Démontage de la nourriture et des programmes : deux options, sur Non par défaut.
 - `OnItemAddedToInventory` se déclenche pour tout ajout, y compris achat, fabrication et récompense : identifier l'origine avant de démonter.
 - Vérifier de nouveau l'état du joueur juste avant chaque transfert.
 
@@ -36,7 +37,7 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 - Un mod réglable suit le format d'échange `EASYMS1` d'[EasyModSettings](https://github.com/Avi6481/EasyModSettings) : il apparaît ainsi dans Settings Hub comme dans EasyModSettings.
 - Les mods sont compilés séparément et ne peuvent pas s'appeler directement ; ne pas chercher à compiler l'un contre l'autre.
 - Sans menu de réglages installé, le mod fonctionne avec ses valeurs par défaut.
-- N'écrire la valeur par défaut d'un réglage qu'à un seul endroit : sa ligne dans la description envoyée au menu. Vérifier en jeu qu'un réglage jamais touché l'affiche bien.
+- N'écrire la valeur par défaut d'un réglage qu'à un seul endroit (`SmartLootSettings.GetDefault`), d'où la description envoyée au menu la reprend. Vérifier en jeu qu'un réglage jamais touché l'affiche bien.
 - Les valeurs sont des faits du jeu (`QuestsSystem`), enregistrés avec la partie. Leur nom commence par celui du mod, et 0 signifie « jamais réglé ».
 - Ne jamais renommer un réglage publié ni changer le sens de ses valeurs : les parties existantes les contiennent.
 

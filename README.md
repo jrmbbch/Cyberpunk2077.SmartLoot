@@ -4,11 +4,19 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 
 > En préparation : aucune version n'est encore disponible.
 
-## Fonctionnalités prévues
+## Fonctionnalités
 
-- Laisse, ramasse ou démonte le butin proche
-- Se règle par catégorie d'objet et par qualité
-- Laisse de côté les objets de quête
+- Ramasse le butin proche : objets au sol, corps et conteneurs, dans un rayon de 1 à 15 m
+- Choisit ce qui est ramassé : armes, vêtements, mods et accessoires, bric-à-brac, tout le reste
+- Peut ignorer les conteneurs, ou continuer en véhicule
+- Laisse les objets de quête, les conteneurs verrouillés, les conteneurs dont la fouille est un vol, les cartes d'accès et les aliments à effet permanent
+- S'arrête pendant les scènes, les danses sensorielles, le mode photo et les séquences avec Johnny
+
+Prévu ensuite : le démontage automatique, par catégorie et par qualité.
+
+## Effet sur les sauvegardes
+
+Smart Loot enregistre seulement ses réglages dans la partie. Il peut être retiré à tout moment.
 
 ## Plateformes visées
 
@@ -16,7 +24,7 @@ PC, Mac, PlayStation 5, Xbox Series X|S et Nintendo Switch 2, par mod.io, avec C
 
 ## Prérequis
 
-[Settings Hub](https://github.com/jrmbbch/Cyberpunk2077.SettingsHub) pour les réglages.
+Aucun. [Settings Hub](https://github.com/jrmbbch/Cyberpunk2077.SettingsHub) est nécessaire pour changer les réglages ; sans lui, les valeurs par défaut s'appliquent. Smart Loot suit le format d'échange d'[EasyModSettings](https://github.com/Avi6481/EasyModSettings) (Avi, licence MIT).
 
 ## Licence
 

@@ -1,0 +1,352 @@
+﻿@module "SmartLoot"
+
+// Textes de Smart Loot, dans les 19 langues du jeu. « code » vient de GetLanguage.
+class SmartLootText
+{
+	// Le jeu emploie aussi bien « ja » que « ru-ru » : ramène ces variantes au code attendu par les textes.
+	public static function GetLanguage( game : GameInstance ) : String
+	{
+		var option : ConfigVarListName;
+		var value : String;
+		option = ( ( ConfigVarListName )( GameInstance.GetSettingsSystem( game ).GetVar( '/language', 'OnScreen' ) ) );
+		if( !( option ) )
+		{
+			return "en";
+		}
+		value = NameToString( option.GetValue() );
+		if( value == "es-mx" || value == "zh-tw" )
+		{
+			return value;
+		}
+		value = StrLeft( value, 2 );
+		if( value == "es" ) { return "es-es"; }
+		if( value == "zh" ) { return "zh-cn"; }
+		if( value == "cz" ) { return "cs"; }
+		if( value == "uk" ) { return "ua"; }
+		if( value == "jp" ) { return "ja"; }
+		if( value == "kr" ) { return "ko"; }
+		return value;
+	}
+
+	public static function GetLootHeader( code : String ) : String
+	{
+		if( code == "fr" ) { return "Ramassage"; }
+		if( code == "de" ) { return "Aufsammeln"; }
+		if( code == "es-es" ) { return "Recogida"; }
+		if( code == "es-mx" ) { return "Recolección"; }
+		if( code == "it" ) { return "Raccolta"; }
+		if( code == "pt" ) { return "Coleta"; }
+		if( code == "pl" ) { return "Zbieranie"; }
+		if( code == "ru" ) { return "Сбор добычи"; }
+		if( code == "ua" ) { return "Збирання здобичі"; }
+		if( code == "cs" ) { return "Sbírání"; }
+		if( code == "hu" ) { return "Begyűjtés"; }
+		if( code == "tr" ) { return "Toplama"; }
+		if( code == "ar" ) { return "الالتقاط"; }
+		if( code == "ja" ) { return "自動回収"; }
+		if( code == "ko" ) { return "획득"; }
+		if( code == "zh-cn" ) { return "拾取"; }
+		if( code == "zh-tw" ) { return "拾取"; }
+		if( code == "th" ) { return "การเก็บของ"; }
+		return "Looting";
+	}
+
+	public static function GetLootLabel( code : String ) : String
+	{
+		if( code == "fr" ) { return "Ramasser automatiquement"; }
+		if( code == "de" ) { return "Automatisch aufsammeln"; }
+		if( code == "es-es" ) { return "Recoger automáticamente"; }
+		if( code == "es-mx" ) { return "Recoger automáticamente"; }
+		if( code == "it" ) { return "Raccolta automatica"; }
+		if( code == "pt" ) { return "Coletar automaticamente"; }
+		if( code == "pl" ) { return "Zbieraj automatycznie"; }
+		if( code == "ru" ) { return "Собирать автоматически"; }
+		if( code == "ua" ) { return "Збирати автоматично"; }
+		if( code == "cs" ) { return "Sbírat automaticky"; }
+		if( code == "hu" ) { return "Automatikus begyűjtés"; }
+		if( code == "tr" ) { return "Otomatik topla"; }
+		if( code == "ar" ) { return "التقاط تلقائي"; }
+		if( code == "ja" ) { return "自動で拾う"; }
+		if( code == "ko" ) { return "자동 획득"; }
+		if( code == "zh-cn" ) { return "自动拾取"; }
+		if( code == "zh-tw" ) { return "自動拾取"; }
+		if( code == "th" ) { return "เก็บของอัตโนมัติ"; }
+		return "Loot automatically";
+	}
+
+	public static function GetLootHelp( code : String ) : String
+	{
+		if( code == "fr" ) { return "Ramasse le butin proche. Les objets de quête, les conteneurs verrouillés et les vols vous sont laissés."; }
+		if( code == "de" ) { return "Sammelt Beute in der Nähe auf. Questgegenstände, verschlossene Behälter und Diebesgut bleiben liegen."; }
+		if( code == "es-es" ) { return "Recoge el botín cercano. No toca objetos de misión, contenedores cerrados ni robos."; }
+		if( code == "es-mx" ) { return "Recoge el botín cercano. No toca objetos de misión, contenedores cerrados ni robos."; }
+		if( code == "it" ) { return "Raccoglie il bottino vicino. Non tocca oggetti delle missioni, contenitori chiusi e furti."; }
+		if( code == "pt" ) { return "Coleta os itens próximos. Não toca em itens de missão, recipientes trancados nem furtos."; }
+		if( code == "pl" ) { return "Zbiera pobliskie łupy. Pomija przedmioty zadań, zamknięte pojemniki i kradzieże."; }
+		if( code == "ru" ) { return "Собирает добычу рядом. Не трогает предметы заданий, запертые контейнеры и чужое имущество."; }
+		if( code == "ua" ) { return "Збирає здобич поруч. Не чіпає предмети завдань, замкнені контейнери та чуже майно."; }
+		if( code == "cs" ) { return "Sbírá kořist v okolí. Vynechává předměty úkolů, zamčené schránky a krádeže."; }
+		if( code == "hu" ) { return "Begyűjti a közeli zsákmányt. A küldetéstárgyakat, a zárt tárolókat és a lopást kihagyja."; }
+		if( code == "tr" ) { return "Yakındaki ganimeti toplar. Görev eşyalarına, kilitli kaplara ve hırsızlığa dokunmaz."; }
+		if( code == "ar" ) { return "يلتقط الغنائم القريبة. لا يلمس أغراض المهام أو الحاويات المقفلة أو المسروقات."; }
+		if( code == "ja" ) { return "近くの戦利品を拾います。クエスト品、施錠された容器、盗みになる物は対象外です。"; }
+		if( code == "ko" ) { return "근처의 전리품을 줍습니다. 퀘스트 아이템, 잠긴 상자, 절도가 되는 물건은 제외합니다."; }
+		if( code == "zh-cn" ) { return "拾取附近的战利品。不会拾取任务物品、上锁的容器和属于偷窃的物品。"; }
+		if( code == "zh-tw" ) { return "拾取附近的戰利品。不會拾取任務物品、上鎖的容器和屬於偷竊的物品。"; }
+		if( code == "th" ) { return "เก็บของที่อยู่ใกล้ ยกเว้นไอเทมเควสต์ ภาชนะที่ล็อก และของที่ถือเป็นการขโมย"; }
+		return "Picks up nearby loot. Quest items, locked containers and theft are left to you.";
+	}
+
+	public static function GetRadiusLabel( code : String ) : String
+	{
+		if( code == "fr" ) { return "Rayon"; }
+		if( code == "de" ) { return "Radius"; }
+		if( code == "es-es" ) { return "Radio"; }
+		if( code == "es-mx" ) { return "Radio"; }
+		if( code == "it" ) { return "Raggio"; }
+		if( code == "pt" ) { return "Raio"; }
+		if( code == "pl" ) { return "Promień"; }
+		if( code == "ru" ) { return "Радиус"; }
+		if( code == "ua" ) { return "Радіус"; }
+		if( code == "cs" ) { return "Dosah"; }
+		if( code == "hu" ) { return "Hatótáv"; }
+		if( code == "tr" ) { return "Yarıçap"; }
+		if( code == "ar" ) { return "النطاق"; }
+		if( code == "ja" ) { return "範囲"; }
+		if( code == "ko" ) { return "범위"; }
+		if( code == "zh-cn" ) { return "范围"; }
+		if( code == "zh-tw" ) { return "範圍"; }
+		if( code == "th" ) { return "ระยะ"; }
+		return "Radius";
+	}
+
+	public static function GetRadiusHelp( code : String ) : String
+	{
+		if( code == "fr" ) { return "Distance maximale à laquelle le butin est ramassé."; }
+		if( code == "de" ) { return "Maximale Entfernung, aus der Beute aufgesammelt wird."; }
+		if( code == "es-es" ) { return "Distancia máxima a la que se recoge el botín."; }
+		if( code == "es-mx" ) { return "Distancia máxima a la que se recoge el botín."; }
+		if( code == "it" ) { return "Distanza massima a cui viene raccolto il bottino."; }
+		if( code == "pt" ) { return "Distância máxima em que os itens são coletados."; }
+		if( code == "pl" ) { return "Największa odległość, z której zbierane są łupy."; }
+		if( code == "ru" ) { return "Наибольшее расстояние, с которого собирается добыча."; }
+		if( code == "ua" ) { return "Найбільша відстань, з якої збирається здобич."; }
+		if( code == "cs" ) { return "Největší vzdálenost, ze které se kořist sbírá."; }
+		if( code == "hu" ) { return "A legnagyobb távolság, ahonnan a zsákmány begyűjthető."; }
+		if( code == "tr" ) { return "Ganimetin toplandığı en uzak mesafe."; }
+		if( code == "ar" ) { return "أقصى مسافة لالتقاط الغنائم."; }
+		if( code == "ja" ) { return "戦利品を拾う最大距離です。"; }
+		if( code == "ko" ) { return "전리품을 줍는 최대 거리입니다."; }
+		if( code == "zh-cn" ) { return "拾取战利品的最大距离。"; }
+		if( code == "zh-tw" ) { return "拾取戰利品的最大距離。"; }
+		if( code == "th" ) { return "ระยะไกลสุดที่จะเก็บของ"; }
+		return "Maximum distance at which loot is picked up.";
+	}
+
+	public static function GetContainersLabel( code : String ) : String
+	{
+		if( code == "fr" ) { return "Vider les conteneurs"; }
+		if( code == "de" ) { return "Behälter leeren"; }
+		if( code == "es-es" ) { return "Vaciar contenedores"; }
+		if( code == "es-mx" ) { return "Vaciar contenedores"; }
+		if( code == "it" ) { return "Svuota i contenitori"; }
+		if( code == "pt" ) { return "Esvaziar recipientes"; }
+		if( code == "pl" ) { return "Opróżniaj pojemniki"; }
+		if( code == "ru" ) { return "Опустошать контейнеры"; }
+		if( code == "ua" ) { return "Спорожнювати контейнери"; }
+		if( code == "cs" ) { return "Vyprazdňovat schránky"; }
+		if( code == "hu" ) { return "Tárolók kiürítése"; }
+		if( code == "tr" ) { return "Kapları boşalt"; }
+		if( code == "ar" ) { return "إفراغ الحاويات"; }
+		if( code == "ja" ) { return "容器の中身を拾う"; }
+		if( code == "ko" ) { return "상자 비우기"; }
+		if( code == "zh-cn" ) { return "搜刮容器"; }
+		if( code == "zh-tw" ) { return "搜刮容器"; }
+		if( code == "th" ) { return "เก็บของจากภาชนะ"; }
+		return "Empty containers";
+	}
+
+	public static function GetContainersHelp( code : String ) : String
+	{
+		if( code == "fr" ) { return "Sur Non, seuls les objets au sol et les corps sont fouillés."; }
+		if( code == "de" ) { return "Bei Nein werden nur Gegenstände am Boden und Körper durchsucht."; }
+		if( code == "es-es" ) { return "Con No, solo se recogen objetos del suelo y de los cuerpos."; }
+		if( code == "es-mx" ) { return "Con No, solo se recogen objetos del suelo y de los cuerpos."; }
+		if( code == "it" ) { return "Con No, si raccolgono solo gli oggetti a terra e sui corpi."; }
+		if( code == "pt" ) { return "Com Não, só são coletados itens do chão e dos corpos."; }
+		if( code == "pl" ) { return "Przy Nie zbierane są tylko przedmioty z ziemi i z ciał."; }
+		if( code == "ru" ) { return "Если выключено, собираются только предметы с земли и с тел."; }
+		if( code == "ua" ) { return "Якщо вимкнено, збираються лише предмети із землі та з тіл."; }
+		if( code == "cs" ) { return "Při volbě Ne se sbírá jen ze země a z těl."; }
+		if( code == "hu" ) { return "Kikapcsolva csak a földről és a testekről gyűjt."; }
+		if( code == "tr" ) { return "Kapalıyken yalnızca yerdeki ve cesetlerdeki eşyalar toplanır."; }
+		if( code == "ar" ) { return "عند الإيقاف، تُلتقط فقط الأغراض من الأرض ومن الجثث."; }
+		if( code == "ja" ) { return "オフの場合、地面と死体の物だけを拾います。"; }
+		if( code == "ko" ) { return "끄면 바닥과 시체의 아이템만 줍습니다."; }
+		if( code == "zh-cn" ) { return "关闭时，只拾取地面和尸体上的物品。"; }
+		if( code == "zh-tw" ) { return "關閉時，只拾取地面和屍體上的物品。"; }
+		if( code == "th" ) { return "เมื่อปิด จะเก็บเฉพาะของบนพื้นและจากศพ"; }
+		return "When off, only items on the ground and on bodies are picked up.";
+	}
+
+	public static function GetVehicleLabel( code : String ) : String
+	{
+		if( code == "fr" ) { return "Ramasser en véhicule"; }
+		if( code == "de" ) { return "Im Fahrzeug aufsammeln"; }
+		if( code == "es-es" ) { return "Recoger desde un vehículo"; }
+		if( code == "es-mx" ) { return "Recoger desde un vehículo"; }
+		if( code == "it" ) { return "Raccogli in un veicolo"; }
+		if( code == "pt" ) { return "Coletar em veículos"; }
+		if( code == "pl" ) { return "Zbieraj w pojeździe"; }
+		if( code == "ru" ) { return "Собирать в транспорте"; }
+		if( code == "ua" ) { return "Збирати в транспорті"; }
+		if( code == "cs" ) { return "Sbírat ve vozidle"; }
+		if( code == "hu" ) { return "Begyűjtés járműben"; }
+		if( code == "tr" ) { return "Araçtayken topla"; }
+		if( code == "ar" ) { return "الالتقاط داخل المركبة"; }
+		if( code == "ja" ) { return "乗車中も拾う"; }
+		if( code == "ko" ) { return "차량 탑승 중 획득"; }
+		if( code == "zh-cn" ) { return "在载具中拾取"; }
+		if( code == "zh-tw" ) { return "在載具中拾取"; }
+		if( code == "th" ) { return "เก็บของขณะอยู่ในยานพาหนะ"; }
+		return "Loot while in a vehicle";
+	}
+
+	public static function GetWeaponsLabel( code : String ) : String
+	{
+		if( code == "fr" ) { return "Armes"; }
+		if( code == "de" ) { return "Waffen"; }
+		if( code == "es-es" ) { return "Armas"; }
+		if( code == "es-mx" ) { return "Armas"; }
+		if( code == "it" ) { return "Armi"; }
+		if( code == "pt" ) { return "Armas"; }
+		if( code == "pl" ) { return "Broń"; }
+		if( code == "ru" ) { return "Оружие"; }
+		if( code == "ua" ) { return "Зброя"; }
+		if( code == "cs" ) { return "Zbraně"; }
+		if( code == "hu" ) { return "Fegyverek"; }
+		if( code == "tr" ) { return "Silahlar"; }
+		if( code == "ar" ) { return "الأسلحة"; }
+		if( code == "ja" ) { return "武器"; }
+		if( code == "ko" ) { return "무기"; }
+		if( code == "zh-cn" ) { return "武器"; }
+		if( code == "zh-tw" ) { return "武器"; }
+		if( code == "th" ) { return "อาวุธ"; }
+		return "Weapons";
+	}
+
+	public static function GetClothingLabel( code : String ) : String
+	{
+		if( code == "fr" ) { return "Vêtements"; }
+		if( code == "de" ) { return "Kleidung"; }
+		if( code == "es-es" ) { return "Ropa"; }
+		if( code == "es-mx" ) { return "Ropa"; }
+		if( code == "it" ) { return "Abbigliamento"; }
+		if( code == "pt" ) { return "Roupas"; }
+		if( code == "pl" ) { return "Ubrania"; }
+		if( code == "ru" ) { return "Одежда"; }
+		if( code == "ua" ) { return "Одяг"; }
+		if( code == "cs" ) { return "Oblečení"; }
+		if( code == "hu" ) { return "Ruházat"; }
+		if( code == "tr" ) { return "Giysiler"; }
+		if( code == "ar" ) { return "الملابس"; }
+		if( code == "ja" ) { return "衣服"; }
+		if( code == "ko" ) { return "의류"; }
+		if( code == "zh-cn" ) { return "服装"; }
+		if( code == "zh-tw" ) { return "服裝"; }
+		if( code == "th" ) { return "เสื้อผ้า"; }
+		return "Clothing";
+	}
+
+	public static function GetModsLabel( code : String ) : String
+	{
+		if( code == "fr" ) { return "Mods et accessoires"; }
+		if( code == "de" ) { return "Mods und Aufsätze"; }
+		if( code == "es-es" ) { return "Mods y accesorios"; }
+		if( code == "es-mx" ) { return "Mods y accesorios"; }
+		if( code == "it" ) { return "Mod e accessori"; }
+		if( code == "pt" ) { return "Mods e acessórios"; }
+		if( code == "pl" ) { return "Modyfikacje i dodatki"; }
+		if( code == "ru" ) { return "Модификации и насадки"; }
+		if( code == "ua" ) { return "Модифікації та насадки"; }
+		if( code == "cs" ) { return "Modifikace a doplňky"; }
+		if( code == "hu" ) { return "Modok és kiegészítők"; }
+		if( code == "tr" ) { return "Modlar ve eklentiler"; }
+		if( code == "ar" ) { return "التعديلات والملحقات"; }
+		if( code == "ja" ) { return "MODとアタッチメント"; }
+		if( code == "ko" ) { return "모드 및 부착물"; }
+		if( code == "zh-cn" ) { return "模组和配件"; }
+		if( code == "zh-tw" ) { return "模組和配件"; }
+		if( code == "th" ) { return "ม็อดและอุปกรณ์เสริม"; }
+		return "Mods and attachments";
+	}
+
+	public static function GetJunkLabel( code : String ) : String
+	{
+		if( code == "fr" ) { return "Bric-à-brac"; }
+		if( code == "de" ) { return "Schrott"; }
+		if( code == "es-es" ) { return "Chatarra"; }
+		if( code == "es-mx" ) { return "Chatarra"; }
+		if( code == "it" ) { return "Cianfrusaglie"; }
+		if( code == "pt" ) { return "Tralhas"; }
+		if( code == "pl" ) { return "Złom"; }
+		if( code == "ru" ) { return "Хлам"; }
+		if( code == "ua" ) { return "Мотлох"; }
+		if( code == "cs" ) { return "Haraburdí"; }
+		if( code == "hu" ) { return "Kacat"; }
+		if( code == "tr" ) { return "Hurda"; }
+		if( code == "ar" ) { return "الخردة"; }
+		if( code == "ja" ) { return "ガラクタ"; }
+		if( code == "ko" ) { return "잡동사니"; }
+		if( code == "zh-cn" ) { return "垃圾"; }
+		if( code == "zh-tw" ) { return "垃圾"; }
+		if( code == "th" ) { return "ของเบ็ดเตล็ด"; }
+		return "Junk";
+	}
+
+	public static function GetOtherLabel( code : String ) : String
+	{
+		if( code == "fr" ) { return "Tout le reste"; }
+		if( code == "de" ) { return "Alles andere"; }
+		if( code == "es-es" ) { return "Todo lo demás"; }
+		if( code == "es-mx" ) { return "Todo lo demás"; }
+		if( code == "it" ) { return "Tutto il resto"; }
+		if( code == "pt" ) { return "Todo o resto"; }
+		if( code == "pl" ) { return "Cała reszta"; }
+		if( code == "ru" ) { return "Всё остальное"; }
+		if( code == "ua" ) { return "Усе інше"; }
+		if( code == "cs" ) { return "Vše ostatní"; }
+		if( code == "hu" ) { return "Minden más"; }
+		if( code == "tr" ) { return "Diğer her şey"; }
+		if( code == "ar" ) { return "كل ما تبقى"; }
+		if( code == "ja" ) { return "その他すべて"; }
+		if( code == "ko" ) { return "기타 모두"; }
+		if( code == "zh-cn" ) { return "其他所有物品"; }
+		if( code == "zh-tw" ) { return "其他所有物品"; }
+		if( code == "th" ) { return "อื่น ๆ ทั้งหมด"; }
+		return "Everything else";
+	}
+
+	public static function GetOtherHelp( code : String ) : String
+	{
+		if( code == "fr" ) { return "Argent, munitions, composants, consommables, programmes, plans et éclats."; }
+		if( code == "de" ) { return "Geld, Munition, Komponenten, Verbrauchsgüter, Programme, Baupläne und Shards."; }
+		if( code == "es-es" ) { return "Dinero, munición, componentes, consumibles, programas, planos y esquirlas."; }
+		if( code == "es-mx" ) { return "Dinero, munición, componentes, consumibles, programas, planos y fragmentos."; }
+		if( code == "it" ) { return "Denaro, munizioni, componenti, consumabili, programmi, progetti e shard."; }
+		if( code == "pt" ) { return "Dinheiro, munição, componentes, consumíveis, programas, projetos e fragmentos."; }
+		if( code == "pl" ) { return "Pieniądze, amunicja, komponenty, środki użytkowe, programy, schematy i drzazgi."; }
+		if( code == "ru" ) { return "Деньги, патроны, компоненты, расходники, программы, чертежи и щепки."; }
+		if( code == "ua" ) { return "Гроші, набої, компоненти, витратні матеріали, програми, креслення та тріски."; }
+		if( code == "cs" ) { return "Peníze, munice, součástky, spotřební zboží, programy, plány a čipy."; }
+		if( code == "hu" ) { return "Pénz, lőszer, alkatrészek, fogyóeszközök, programok, tervrajzok és szilánkok."; }
+		if( code == "tr" ) { return "Para, cephane, bileşenler, sarf malzemeleri, programlar, planlar ve çipler."; }
+		if( code == "ar" ) { return "المال والذخيرة والمكونات والمواد الاستهلاكية والبرامج والمخططات والشرائح."; }
+		if( code == "ja" ) { return "お金、弾薬、素材、消耗品、プログラム、設計図、シャード。"; }
+		if( code == "ko" ) { return "돈, 탄약, 부품, 소모품, 프로그램, 설계도, 샤드."; }
+		if( code == "zh-cn" ) { return "金钱、弹药、组件、消耗品、程序、图纸和芯片。"; }
+		if( code == "zh-tw" ) { return "金錢、彈藥、組件、消耗品、程式、圖紙和晶片。"; }
+		if( code == "th" ) { return "เงิน กระสุน ชิ้นส่วน ของใช้สิ้นเปลือง โปรแกรม แบบแปลน และชาร์ด"; }
+		return "Money, ammo, components, consumables, programs, blueprints and shards.";
+	}
+}

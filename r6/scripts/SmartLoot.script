@@ -1,0 +1,331 @@
+﻿@module "SmartLoot"
+
+// Smart Loot : ramassage automatique du butin proche.
+//
+// Les conteneurs, objets au sol et corps s'inscrivent d'eux-mêmes en apparaissant. Deux fois par seconde, le mod
+// regarde lesquels sont à portée, sans parcourir le monde ni agir à chaque image.
+
+class SmartLootTick extends DelayCallback
+{
+	var m_system : weak< SmartLootSystem >;
+	var m_player : weak< PlayerPuppet >;
+	var m_run : Int32;
+
+	public override function Call()
+	{
+		if( this.m_system && this.m_player )
+		{
+			this.m_system.Tick( this.m_player, this.m_run );
+		}
+	}
+}
+
+class SmartLootSystem extends ScriptableSystem
+{
+	private var m_objects : array< weak< GameObject > >;
+	// Numéro de la série de vérifications en cours : une série plus ancienne s'arrête d'elle-même.
+	private var m_run : Int32;
+	private var m_count : Int32;
+	private var m_loot : Bool;
+	private var m_radius : Float;
+	private var m_containers : Bool;
+	private var m_vehicle : Bool;
+	private var m_weapons : Bool;
+	private var m_clothing : Bool;
+	private var m_mods : Bool;
+	private var m_junk : Bool;
+	private var m_other : Bool;
+
+	// « game » doit venir d'un objet du jeu : GetGameInstance() échoue sans message depuis un mod.
+	public static function Get( game : GameInstance ) : SmartLootSystem
+	{
+		return ( ( SmartLootSystem )( GameInstance.GetScriptableSystemsContainer( game ).Get( 'SmartLootSystem' ) ) );
+	}
+
+	public static function Trace( text : String )
+	{
+		ScriptLogError( "[SmartLoot] " + text );
+	}
+
+	// Inscrit un objet qui peut contenir du butin. Sans effet au menu principal, où le système peut être absent.
+	public static function Register( object : weak< GameObject > )
+	{
+		var loot : SmartLootSystem;
+		loot = SmartLootSystem.Get( object.GetGame() );
+		if( loot && !( loot.m_objects.Contains( object ) ) )
+		{
+			loot.m_objects.PushBack( object );
+		}
+	}
+
+	public function Start( player : weak< PlayerPuppet > )
+	{
+		this.m_run += 1;
+		this.m_count = 0;
+		this.Schedule( player, this.m_run );
+	}
+
+	private function Schedule( player : weak< PlayerPuppet >, run : Int32 )
+	{
+		var tick : SmartLootTick;
+		tick = new SmartLootTick;
+		tick.m_system = this;
+		tick.m_player = player;
+		tick.m_run = run;
+		GameInstance.GetDelaySystem( player.GetGame() ).DelayCallback( tick, 0.5 );
+	}
+
+	// Relit les réglages, enregistrés avec la partie.
+	public function LoadSettings( game : GameInstance )
+	{
+		this.m_loot = SmartLootSettings.Get( game, "smartloot.loot" ) > 0.5;
+		this.m_radius = SmartLootSettings.Get( game, "smartloot.radius" );
+		this.m_containers = SmartLootSettings.Get( game, "smartloot.containers" ) > 0.5;
+		this.m_vehicle = SmartLootSettings.Get( game, "smartloot.vehicle" ) > 0.5;
+		this.m_weapons = SmartLootSettings.Get( game, "smartloot.weapons" ) > 0.5;
+		this.m_clothing = SmartLootSettings.Get( game, "smartloot.clothing" ) > 0.5;
+		this.m_mods = SmartLootSettings.Get( game, "smartloot.mods" ) > 0.5;
+		this.m_junk = SmartLootSettings.Get( game, "smartloot.junk" ) > 0.5;
+		this.m_other = SmartLootSettings.Get( game, "smartloot.other" ) > 0.5;
+	}
+
+	public function Tick( player : weak< PlayerPuppet >, run : Int32 )
+	{
+		var i, looted : Int32;
+		var object : weak< GameObject >;
+		var difference : Vector4;
+		if( run != this.m_run )
+		{
+			return;
+		}
+		// Relecture toutes les cinq secondes : au lancement, la partie peut ne pas être encore entièrement chargée.
+		if( ( this.m_count % 10 ) == 0 )
+		{
+			this.LoadSettings( player.GetGame() );
+		}
+		if( ( this.m_count % 60 ) == 0 )
+		{
+			SmartLootSystem.Trace( "objets suivis : " + IntToString( this.m_objects.Size() ) );
+		}
+		this.m_count += 1;
+		if( this.m_loot && this.CanPlayerLoot( player ) )
+		{
+			for( i = this.m_objects.Size() - 1; i >= 0; i -= 1 )
+			{
+				object = this.m_objects[ i ];
+				if( !( object ) )
+				{
+					this.m_objects.Erase( i );
+				}
+				else if( looted < 3 )
+				{
+					difference = object.GetWorldPosition() - player.GetWorldPosition();
+					// La limite de hauteur évite de vider l'étage voisin.
+					if( ( AbsF( difference.Z ) <= 2.5 ) && ( Vector4.Length( difference ) <= this.m_radius ) )
+					{
+						if( this.CanObjectBeLooted( object, player ) && this.Loot( object, player ) )
+						{
+							looted += 1;
+						}
+					}
+				}
+			}
+			if( looted > 0 )
+			{
+				GameInstance.GetAudioSystem( player.GetGame() ).PlayLootAllSound();
+			}
+		}
+		this.Schedule( player, run );
+	}
+
+	// Faux pendant une scène, une danse sensorielle, le mode photo ou une séquence avec Johnny.
+	private function CanPlayerLoot( player : weak< PlayerPuppet > ) : Bool
+	{
+		var state : Int32;
+		if( player.IsReplacer() || !( ScriptedPuppet.IsAlive( player ) ) )
+		{
+			return false;
+		}
+		state = PlayerPuppet.GetSceneTier( player );
+		if( ( state >= ( ( Int32 )( gamePSMHighLevel.SceneTier2 ) ) ) && ( state <= ( ( Int32 )( gamePSMHighLevel.SceneTier5 ) ) ) )
+		{
+			return false;
+		}
+		if( GameInstance.GetPhotoModeSystem( player.GetGame() ).IsPhotoModeActive() )
+		{
+			return false;
+		}
+		if( GameInstance.GetBlackboardSystem( player.GetGame() ).Get( GetAllBlackboardDefs().Braindance ).GetBool( GetAllBlackboardDefs().Braindance.IsActive ) )
+		{
+			return false;
+		}
+		return this.m_vehicle || !( VehicleComponent.IsMountedToVehicle( player.GetGame(), player ) );
+	}
+
+	private function CanObjectBeLooted( object : weak< GameObject >, player : weak< PlayerPuppet > ) : Bool
+	{
+		var container : weak< gameLootContainerBase >;
+		var lockable : weak< gameContainerObjectBase >;
+		var body : weak< ScriptedPuppet >;
+		if( object.IsQuest() )
+		{
+			return false;
+		}
+		container = ( ( gameLootContainerBase )( object ) );
+		if( container )
+		{
+			if( ( ( !( this.m_containers ) || container.IsDisabled() ) || container.IsEmpty() ) || ( container.IsIllegal() || !( container.IsLogicReady() ) ) )
+			{
+				return false;
+			}
+			lockable = ( ( gameContainerObjectBase )( object ) );
+			return !( lockable ) || !( lockable.IsLocked( player ) );
+		}
+		body = ( ( ScriptedPuppet )( object ) );
+		return !( body ) || body.IsSmartLootAccessible();
+	}
+
+	// Ramasse les objets voulus et renvoie vrai si au moins un l'a été.
+	private function Loot( object : weak< GameObject >, player : weak< PlayerPuppet > ) : Bool
+	{
+		var transactions : TransactionSystem;
+		var items : array< weak< gameItemData > >;
+		var ids : array< ItemID >;
+		var quantities : array< Int32 >;
+		var animated : weak< LootContainerObjectAnimatedByTransform >;
+		var i, moved : Int32;
+		transactions = GameInstance.GetTransactionSystem( player.GetGame() );
+		transactions.GetItemList( object, items );
+		for( i = 0; i < items.Size(); i += 1 )
+		{
+			// Un seul objet de quête suffit pour laisser l'ensemble au joueur.
+			if( items[ i ].HasTag( 'Quest' ) )
+			{
+				return false;
+			}
+			if( this.IsWanted( items[ i ] ) )
+			{
+				ids.PushBack( items[ i ].GetID() );
+				quantities.PushBack( items[ i ].GetQuantity() );
+			}
+		}
+		for( i = 0; i < ids.Size(); i += 1 )
+		{
+			if( transactions.TransferItem( object, player, ids[ i ], quantities[ i ] ) )
+			{
+				moved += 1;
+			}
+		}
+		if( moved == 0 )
+		{
+			return false;
+		}
+		animated = ( ( LootContainerObjectAnimatedByTransform )( object ) );
+		if( animated )
+		{
+			animated.OpenForSmartLoot();
+		}
+		SmartLootSystem.Trace( ( ( NameToString( object.GetClassName() ) + ", objets " ) + IntToString( moved ) ) + ( ( ", distance " + FloatToString( Vector4.Distance( object.GetWorldPosition(), player.GetWorldPosition() ) ) ) + ( ", visible " + BoolToString( GameInstance.GetTargetingSystem( player.GetGame() ).IsVisibleTarget( player, object ) ) ) ) );
+		return true;
+	}
+
+	private function IsWanted( item : weak< gameItemData > ) : Bool
+	{
+		var type : gamedataItemType;
+		var category : gamedataItemCategory;
+		type = item.GetItemType();
+		if( ( item.HasTag( 'UnequipBlocked' ) || item.HasTag( 'TakeAndEquip' ) ) || item.HasTag( 'HideInUI' ) )
+		{
+			return false;
+		}
+		// Ces aliments sont consommés dès le ramassage : laisser le choix au joueur.
+		if( ( item.HasTag( 'PermanentStaminaFood' ) || item.HasTag( 'PermanentMemoryFood' ) ) || item.HasTag( 'PermanentHealthFood' ) )
+		{
+			return false;
+		}
+		if( ( type == gamedataItemType.Wea_HeavyMachineGun || type == gamedataItemType.Wea_VehiclePowerWeapon ) || type == gamedataItemType.Gen_Keycard )
+		{
+			return false;
+		}
+		if( type == gamedataItemType.Gen_Junk || type == gamedataItemType.Gen_Jewellery )
+		{
+			return this.m_junk;
+		}
+		category = RPGManager.GetItemCategory( item.GetID() );
+		if( category == gamedataItemCategory.Weapon )
+		{
+			return this.m_weapons;
+		}
+		if( category == gamedataItemCategory.Clothing )
+		{
+			return this.m_clothing;
+		}
+		if( ( category == gamedataItemCategory.Part || category == gamedataItemCategory.WeaponMod ) && ( type != gamedataItemType.Prt_Program ) )
+		{
+			return this.m_mods;
+		}
+		return this.m_other;
+	}
+}
+
+// ---- Inscription du butin et du joueur ----
+
+@wrapMethod(gameLootContainerBase)
+event OnGameAttached()
+{
+	OnGameAttached();
+	SmartLootSystem.Register( this );
+}
+
+@wrapMethod(gameLootBag)
+event OnGameAttached()
+{
+	OnGameAttached();
+	SmartLootSystem.Register( this );
+}
+
+@wrapMethod(gameItemDropObject)
+event OnGameAttached()
+{
+	OnGameAttached();
+	SmartLootSystem.Register( this );
+}
+
+// Le jeu appelle cette fonction quand un corps devient fouillable, peu après la mise hors de combat.
+@wrapMethod(ScriptedPuppet)
+function UpdateLootInteraction()
+{
+	UpdateLootInteraction();
+	if( this.IsSmartLootAccessible() )
+	{
+		SmartLootSystem.Register( this );
+	}
+}
+
+@addMethod(ScriptedPuppet)
+function IsSmartLootAccessible() : Bool
+{
+	return ( !( this.IsActive() ) && !( this.IsPlayer() ) ) && this.m_inventoryComponent.IsAccessible();
+}
+
+@addMethod(LootContainerObjectAnimatedByTransform)
+function OpenForSmartLoot()
+{
+	if( !( this.wasOpened ) )
+	{
+		this.OpenContainerWithTransformAnimation();
+		this.wasOpened = true;
+	}
+}
+
+@wrapMethod(PlayerPuppet)
+event OnGameAttached()
+{
+	var loot : SmartLootSystem;
+	OnGameAttached();
+	loot = SmartLootSystem.Get( this.GetGame() );
+	if( loot )
+	{
+		loot.Start( this );
+	}
+}
