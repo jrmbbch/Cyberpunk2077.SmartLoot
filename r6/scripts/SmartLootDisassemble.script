@@ -1,6 +1,6 @@
 ﻿@module "SmartLoot"
 
-// Démontage automatique, encore à blanc : la décision est prise et notée dans le journal, rien n'est démonté.
+// Démontage automatique, par l'action de démontage du jeu : composants, expérience et accessoires rendus sont les siens.
 //
 // Le jeu n'indique pas d'où vient un objet ajouté à l'inventaire. Un objet n'est donc candidat que s'il vient de
 // quitter un corps, un conteneur ou le sol : achats, récompenses, fabrications et accessoires retirés d'une arme
@@ -36,6 +36,8 @@ class SmartLootDisassembler extends IScriptable
 	private var m_arrivals : array< SmartLootMoveRequest >;
 	// Armes et vêtements sortis de l'inventaire : ramassés de nouveau, ils appartiennent déjà au joueur.
 	private var m_owned : array< ItemID >;
+	// Objets démontés par le mod, dont le retrait de l'inventaire est attendu.
+	private var m_disassembled : array< ItemID >;
 	private var m_time : Int32;
 	private var m_weapons : Int32;
 	private var m_clothing : Int32;
@@ -68,6 +70,12 @@ class SmartLootDisassembler extends IScriptable
 		}
 		else
 		{
+			SmartLootSystem.Trace( ( "retiré;" + GetLocalizedItemNameByCName( RPGManager.GetItemRecord( request.m_item ).DisplayName() ) ) + ( ";" + IntToString( request.m_quantity ) ) );
+			if( this.m_disassembled.Contains( request.m_item ) )
+			{
+				this.m_disassembled.Remove( request.m_item );
+				return;
+			}
 			// Un objet empilable garde le même identifiant pour toute la pile : seuls les objets uniques sont retenus.
 			category = RPGManager.GetItemCategory( request.m_item );
 			if( ( category == gamedataItemCategory.Weapon || category == gamedataItemCategory.Clothing ) && !( this.m_owned.Contains( request.m_item ) ) )
@@ -112,6 +120,7 @@ class SmartLootDisassembler extends IScriptable
 		{
 			if( ( this.m_time - this.m_arrivals[ i ].m_time ) > 4 )
 			{
+				SmartLootSystem.Trace( ( "reçu;" + GetLocalizedItemNameByCName( RPGManager.GetItemRecord( this.m_arrivals[ i ].m_item ).DisplayName() ) ) + ( ( ";" + IntToString( this.m_arrivals[ i ].m_quantity ) ) + ( ( this.m_arrivals[ i ].m_move == ESmartLootMove.Increase ) ? ( ";hausse" ) : ( ";ajout" ) ) ) );
 				this.m_arrivals.Erase( i );
 			}
 		}
@@ -185,11 +194,37 @@ class SmartLootDisassembler extends IScriptable
 		if( reason == "" )
 		{
 			SmartLootSystem.Trace( text + ";à démonter" );
+			this.Disassemble( item, player );
 		}
 		else
 		{
 			SmartLootSystem.Trace( text + ( ";gardé : " + reason ) );
 		}
+	}
+
+	// Ne démonte que la quantité ramassée. Pour une pile, l'ajout annonce le total possédé et la hausse la quantité reçue.
+	private function Disassemble( item : weak< gameItemData >, player : weak< PlayerPuppet > )
+	{
+		var id : ItemID;
+		var quantity : Int32;
+		id = item.GetID();
+		quantity = this.Sum( this.m_arrivals, id, ESmartLootMove.Increase );
+		if( quantity == 0 )
+		{
+			quantity = this.Sum( this.m_arrivals, id, ESmartLootMove.Arrival );
+		}
+		quantity = Min( Min( quantity, this.Sum( this.m_departures, id, ESmartLootMove.Departure ) ), item.GetQuantity() );
+		if( quantity <= 0 )
+		{
+			return;
+		}
+		this.m_disassembled.PushBack( id );
+		if( this.m_disassembled.Size() > 50 )
+		{
+			this.m_disassembled.Erase( 0 );
+		}
+		SmartLootSystem.Trace( ( "démonté;" + GetLocalizedItemNameByCName( RPGManager.GetItemRecord( id ).DisplayName() ) ) + ( ( ";" + IntToString( quantity ) ) + ( ";" + IntToString( item.GetQuantity() ) ) ) );
+		ItemActionsHelper.DisassembleItem( player, id, quantity );
 	}
 
 	// Renvoie la raison de garder l'objet, ou un texte vide s'il est à démonter.

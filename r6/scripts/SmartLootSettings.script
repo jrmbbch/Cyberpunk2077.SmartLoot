@@ -100,9 +100,9 @@ class SmartLootSettings
 		text = text + SmartLootSettings.GetToggle( "smartloot.other", SmartLootText.GetOtherLabel( code ), SmartLootText.GetOtherHelp( code ), "smartloot.loot" );
 		text = text + SmartLootSettings.GetToggle( "smartloot.quest", SmartLootText.GetGameText( 'UI-Filters-QuestItems', "Job Items" ), SmartLootText.GetQuestHelp( code ), "smartloot.loot" );
 		text = text + ( ( "header|" + SmartLootText.GetGameText( 'UI-UserActions-Disassemble', "Disassemble" ) ) + "\n" );
-		text = text + SmartLootSettings.GetTierChoice( "smartloot.disassemble_weapons", SmartLootText.GetGameText( 'UI-Filters-Weapons', "Weapons" ), SmartLootText.GetTierHelp( code ) );
-		text = text + SmartLootSettings.GetTierChoice( "smartloot.disassemble_clothing", SmartLootText.GetGameText( 'UI-Filters-Clothes', "Clothing" ), SmartLootText.GetTierHelp( code ) );
-		text = text + SmartLootSettings.GetTierChoice( "smartloot.disassemble_mods", SmartLootText.GetGameText( 'UI-Filters-Attachments', "Attachments & Mods" ), SmartLootText.GetTierHelp( code ) );
+		text = text + SmartLootSettings.GetTierChoice( "smartloot.disassemble_weapons", SmartLootText.GetGameText( 'UI-Filters-Weapons', "Weapons" ), SmartLootText.GetTierHelp( code ), 7 );
+		text = text + SmartLootSettings.GetTierChoice( "smartloot.disassemble_clothing", SmartLootText.GetGameText( 'UI-Filters-Clothes', "Clothing" ), SmartLootText.GetTierHelp( code ), 5 );
+		text = text + SmartLootSettings.GetTierChoice( "smartloot.disassemble_mods", SmartLootText.GetGameText( 'UI-Filters-Attachments', "Attachments & Mods" ), SmartLootText.GetTierHelp( code ), 5 );
 		text = text + ( ( ( "slider|smartloot.disassemble_junk|" + SmartLootText.GetGameText( 'UI-Filters-Junk', "Junk" ) ) + ( "|" + SmartLootText.GetPriceHelp( code ) ) ) + ( ( "|0|2000|10|" + IntToString( RoundF( SmartLootSettings.GetDefault( "smartloot.disassemble_junk" ) ) ) ) + ( ( "|0| " + SmartLootText.GetGameText( 'Common-Characters-EuroDollar', "€$" ) ) + "|-\n" ) ) );
 		text = text + SmartLootSettings.GetToggle( "smartloot.disassemble_boosters", SmartLootText.GetBoostersLabel( code ), "-", "-" );
 		text = text + SmartLootSettings.GetToggle( "smartloot.disassemble_quickhacks", SmartLootText.GetGameText( 'UI-Filters-Hacks', "Quickhacks" ), "-", "-" );
@@ -110,7 +110,8 @@ class SmartLootSettings
 	}
 
 	// Valeur 0 : jamais ; 1 à 5 : niveau le plus haut à démonter ; 6 : niveau 5+ ; 7 : niveau 5++.
-	private static function GetTierChoice( id : String, label : String, help : String ) : String
+	// Seules les armes ont des niveaux « + » : « highest » vaut 5 pour le reste.
+	private static function GetTierChoice( id : String, label : String, help : String, highest : Int32 ) : String
 	{
 		var choices : String;
 		choices = SmartLootText.GetGameText( 'UI-Settings-Interface-DamageNumbers-Mode1', "Off" );
@@ -119,8 +120,11 @@ class SmartLootSettings
 		choices = choices + ( ";" + SmartLootText.GetGameText( 'Gameplay-RPG-Items-Quality-Rare', "Tier 3" ) );
 		choices = choices + ( ";" + SmartLootText.GetGameText( 'Gameplay-RPG-Items-Quality-Epic', "Tier 4" ) );
 		choices = choices + ( ";" + SmartLootText.GetGameText( 'Gameplay-RPG-Items-Quality-Legendary', "Tier 5" ) );
-		choices = choices + ( ";" + SmartLootText.GetGameText( 'Gameplay-RPG-Stats-Tiers-Tier5plus', "Tier 5+" ) );
-		choices = choices + ( ";" + SmartLootText.GetGameText( 'Gameplay-RPG-Stats-Tiers-Tier5plusplus', "Tier 5++" ) );
+		if( highest > 5 )
+		{
+			choices = choices + ( ";" + SmartLootText.GetGameText( 'Gameplay-RPG-Stats-Tiers-Tier5plus', "Tier 5+" ) );
+			choices = choices + ( ";" + SmartLootText.GetGameText( 'Gameplay-RPG-Stats-Tiers-Tier5plusplus', "Tier 5++" ) );
+		}
 		return ( ( ( "choice|" + id ) + ( "|" + label ) ) + ( "|" + help ) ) + ( ( ( "|" + choices ) + ( "|" + IntToString( RoundF( SmartLootSettings.GetDefault( id ) ) ) ) ) + "|-\n" );
 	}
 

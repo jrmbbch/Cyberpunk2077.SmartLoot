@@ -157,6 +157,7 @@ class SmartLootSystem extends ScriptableSystem
 	public function Tick( player : weak< PlayerPuppet >, run : Int32 )
 	{
 		var i, looted : Int32;
+		var free : Bool;
 		var object : weak< GameObject >;
 		var difference : Vector4;
 		var refusal : String;
@@ -174,8 +175,13 @@ class SmartLootSystem extends ScriptableSystem
 			SmartLootSystem.Trace( "objets suivis : " + IntToString( this.m_objects.Size() ) );
 		}
 		this.m_count += 1;
-		this.GetDisassembler().Tick( player );
-		if( this.m_loot && this.CanPlayerLoot( player ) )
+		free = this.CanPlayerLoot( player );
+		// Pendant une scène, les décisions attendent.
+		if( free )
+		{
+			this.GetDisassembler().Tick( player );
+		}
+		if( this.m_loot && free )
 		{
 			for( i = this.m_objects.Size() - 1; i >= 0; i -= 1 )
 			{
