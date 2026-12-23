@@ -8,6 +8,8 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 - Inspecter le contenu d'un conteneur avant d'agir, et le laisser intact s'il contient un objet de quête, sauf si le joueur a activé l'option correspondante, sur Non par défaut (`gameLootContainerBase.IsQuest()`, étiquette `Quest`).
 - Ne ni ramasser ni démonter les objets étiquetés `UnequipBlocked`, `TakeAndEquip` ou `Permanent…Food`, les cartes d'accès et les mitrailleuses lourdes. Les éclats se ramassent mais ne se démontent pas.
 - Démontage des boosters (`Con_LongLasting`) et des piratages rapides : deux options, sur Non par défaut. Les boosters sont les seuls consommables que le jeu permet de démonter : aucun aliment, boisson ou alcool n'a d'action de démontage dans ses données.
+- `RPGManager.GetItemDataQuality` ignore les niveaux « + » : y ajouter `RPGManager.GetItemPlus` (constaté en jeu, un 5++ y passe pour un 5).
+- Pour un objet empilable, `ItemAddedEvent.currentQuantity` est le total possédé ; la quantité ramassée est `ItemChangedEvent.difference`.
 - Le jeu démonte lui-même les armes cassées dès leur ramassage.
 - Un ennemi vaincu fait quitter plusieurs fois la même arme : regrouper ces départs avant de démonter.
 - `OnItemAddedToInventory` se déclenche pour tout ajout, y compris achat, fabrication et récompense : identifier l'origine avant de démonter.
