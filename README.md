@@ -14,7 +14,7 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 - S'arrête pendant les choix de dialogue, les scènes, les danses sensorielles, le mode photo et les séquences avec Johnny
 - Démonte le butin ramassé, par catégorie et jusqu'au niveau choisi, sur Non par défaut ; les objets de mission, iconiques, fabriqués, achetés, équipés ou déjà possédés sont gardés
 
-Le démontage est en cours d'essai.
+Le démontage est celui du jeu : une arme démontée emporte son silencieux et sa lunette, mais rend les modifications Chimera et Clampdown.
 
 ## Effet sur les sauvegardes
 

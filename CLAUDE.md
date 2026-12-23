@@ -12,6 +12,7 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 - Niveau des armes ordinaires, d'après les données du jeu (`base_values.tweak`, courbes `quality_curves` et `quality_distribution_new`) : il suit le niveau du personnage, un palier vers 9-12, 17-20, 25-28 et 33-35. L'arme d'un ennemi vaincu est tirée entre 20 % et 120 % de ce niveau, d'où des niveaux 1 à 3 au niveau 22 et encore des niveaux 2 à 4 au niveau 60.
 - Les niveaux « + » sont courants : environ une arme sur deux sous le niveau maximal du moment. Le 5++ ne vient qu'aux alentours du niveau 45 et au-delà. Le tirage du « + » ne concerne que les armes, pas les vêtements.
 - Pour un objet empilable, `ItemAddedEvent.currentQuantity` est le total possédé ; la quantité ramassée est `ItemChangedEvent.difference`.
+- Une arme démontée ne rend que ses modifications étiquetées `Retrievable` (Chimera et Clampdown) ; silencieux et lunettes sont perdus avec elle (vérifié en jeu). C'est le comportement du jeu : le garder.
 - Le jeu démonte lui-même les armes cassées dès leur ramassage.
 - Un ennemi vaincu fait quitter plusieurs fois la même arme : regrouper ces départs avant de démonter.
 - `OnItemAddedToInventory` se déclenche pour tout ajout, y compris achat, fabrication et récompense : identifier l'origine avant de démonter.
