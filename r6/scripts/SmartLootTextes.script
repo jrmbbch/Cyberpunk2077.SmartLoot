@@ -339,26 +339,26 @@ class SmartLootText
 		return "Disassembles junk you pick up if its sell price is not above this amount. At 0, all junk is kept.";
 	}
 
-	public static function GetFoodLabel( code : String ) : String
+	public static function GetBoostersLabel( code : String ) : String
 	{
-		if( code == "fr" ) { return "Nourriture et boissons"; }
-		if( code == "de" ) { return "Essen und Getränke"; }
-		if( code == "es-es" ) { return "Comida y bebidas"; }
-		if( code == "es-mx" ) { return "Comida y bebidas"; }
-		if( code == "it" ) { return "Cibo e bevande"; }
-		if( code == "pt" ) { return "Comida e bebidas"; }
-		if( code == "pl" ) { return "Jedzenie i napoje"; }
-		if( code == "ru" ) { return "Еда и напитки"; }
-		if( code == "ua" ) { return "Їжа та напої"; }
-		if( code == "cs" ) { return "Jídlo a nápoje"; }
-		if( code == "hu" ) { return "Ételek és italok"; }
-		if( code == "tr" ) { return "Yiyecek ve içecekler"; }
-		if( code == "ar" ) { return "الطعام والمشروبات"; }
-		if( code == "ja" ) { return "食べ物と飲み物"; }
-		if( code == "ko" ) { return "음식과 음료"; }
-		if( code == "zh-cn" ) { return "食物和饮料"; }
-		if( code == "zh-tw" ) { return "食物和飲料"; }
-		if( code == "th" ) { return "อาหารและเครื่องดื่ม"; }
-		return "Food and drinks";
+		if( code == "fr" ) { return "Boosters"; }
+		if( code == "de" ) { return "Booster"; }
+		if( code == "es-es" ) { return "Potenciadores"; }
+		if( code == "es-mx" ) { return "Potenciadores"; }
+		if( code == "it" ) { return "Potenziatori"; }
+		if( code == "pt" ) { return "Estimulantes"; }
+		if( code == "pl" ) { return "Dopalacze"; }
+		if( code == "ru" ) { return "Стимуляторы"; }
+		if( code == "ua" ) { return "Підсилювачі"; }
+		if( code == "cs" ) { return "Posilovače"; }
+		if( code == "hu" ) { return "Növelők"; }
+		if( code == "tr" ) { return "Güçlendiriciler"; }
+		if( code == "ar" ) { return "المعززات"; }
+		if( code == "ja" ) { return "ブースター"; }
+		if( code == "ko" ) { return "부스터"; }
+		if( code == "zh-cn" ) { return "增强件"; }
+		if( code == "zh-tw" ) { return "強化"; }
+		if( code == "th" ) { return "บูสเตอร์"; }
+		return "Boosters";
 	}
 }

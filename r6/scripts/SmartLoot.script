@@ -341,6 +341,16 @@ class SmartLootSystem extends ScriptableSystem
 		return true;
 	}
 
+	// Le jeu ne range pas tous les accessoires dans une même catégorie, les lunettes de visée par exemple : se fier au type.
+	public static function IsAttachmentOrMod( type : gamedataItemType ) : Bool
+	{
+		if( type == gamedataItemType.Prt_Program || type == gamedataItemType.Prt_Fragment )
+		{
+			return false;
+		}
+		return StrBeginsWith( EnumValueToString( "gamedataItemType", ( ( Int64 )( type ) ) ), "Prt_" );
+	}
+
 	private function IsWanted( item : weak< gameItemData > ) : Bool
 	{
 		var type : gamedataItemType;
@@ -376,7 +386,7 @@ class SmartLootSystem extends ScriptableSystem
 		{
 			return this.m_clothing;
 		}
-		if( ( category == gamedataItemCategory.Part || category == gamedataItemCategory.WeaponMod ) && ( type != gamedataItemType.Prt_Program ) )
+		if( SmartLootSystem.IsAttachmentOrMod( type ) )
 		{
 			return this.m_mods;
 		}

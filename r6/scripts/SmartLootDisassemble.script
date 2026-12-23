@@ -14,6 +14,8 @@ enum ESmartLootMove
 	Arrival = 1,
 	// L'objet a quitté l'inventaire du joueur.
 	PlayerRemoval = 2,
+	// La quantité d'un objet du joueur a augmenté.
+	Increase = 3,
 }
 
 // Mouvement d'un objet. Les évènements du jeu peuvent venir d'un fil de chargement : ils passent par cette demande.
@@ -39,7 +41,7 @@ class SmartLootDisassembler extends IScriptable
 	private var m_clothing : Int32;
 	private var m_mods : Int32;
 	private var m_junkPrice : Int32;
-	private var m_food : Bool;
+	private var m_boosters : Bool;
 	private var m_quickhacks : Bool;
 
 	public function LoadSettings( game : GameInstance )
@@ -48,7 +50,7 @@ class SmartLootDisassembler extends IScriptable
 		this.m_clothing = RoundF( SmartLootSettings.Get( game, "smartloot.disassemble_clothing" ) );
 		this.m_mods = RoundF( SmartLootSettings.Get( game, "smartloot.disassemble_mods" ) );
 		this.m_junkPrice = RoundF( SmartLootSettings.Get( game, "smartloot.disassemble_junk" ) );
-		this.m_food = SmartLootSettings.Get( game, "smartloot.disassemble_food" ) > 0.5;
+		this.m_boosters = SmartLootSettings.Get( game, "smartloot.disassemble_boosters" ) > 0.5;
 		this.m_quickhacks = SmartLootSettings.Get( game, "smartloot.disassemble_quickhacks" ) > 0.5;
 	}
 
@@ -60,7 +62,7 @@ class SmartLootDisassembler extends IScriptable
 		{
 			this.m_departures.PushBack( request );
 		}
-		else if( request.m_move == ESmartLootMove.Arrival )
+		else if( request.m_move == ESmartLootMove.Arrival || request.m_move == ESmartLootMove.Increase )
 		{
 			this.m_arrivals.PushBack( request );
 		}
@@ -80,23 +82,30 @@ class SmartLootDisassembler extends IScriptable
 	}
 
 	// Rapproche les départs des arrivées. L'ordre des deux évènements n'est pas garanti : attendre deux secondes.
+	// Un ennemi vaincu lâche son arme en deux temps, puis elle quitte le sol : ces départs du même objet ne comptent
+	// que pour un ramassage.
 	public function Tick( player : weak< PlayerPuppet > )
 	{
 		var i : Int32;
 		var departure : SmartLootMoveRequest;
 		this.m_time += 1;
-		for( i = this.m_departures.Size() - 1; i >= 0; i -= 1 )
+		i = this.m_departures.Size() - 1;
+		while( i >= 0 )
 		{
 			departure = this.m_departures[ i ];
 			if( this.HasArrived( departure.m_item ) )
 			{
-				this.m_departures.Erase( i );
 				this.Decide( departure, player );
+				this.Forget( departure.m_item );
+				i = this.m_departures.Size() - 1;
 			}
-			else if( ( this.m_time - departure.m_time ) > 4 )
+			else
 			{
-				this.m_departures.Erase( i );
-				SmartLootSystem.Trace( "sortie sans arrivée;" + TDBID.ToStringDEBUG( ItemID.GetTDBID( departure.m_item ) ) );
+				if( ( this.m_time - departure.m_time ) > 4 )
+				{
+					this.m_departures.Erase( i );
+				}
+				i -= 1;
 			}
 		}
 		for( i = this.m_arrivals.Size() - 1; i >= 0; i -= 1 )
@@ -106,6 +115,38 @@ class SmartLootDisassembler extends IScriptable
 				this.m_arrivals.Erase( i );
 			}
 		}
+	}
+
+	private function Forget( item : ItemID )
+	{
+		var i : Int32;
+		for( i = this.m_departures.Size() - 1; i >= 0; i -= 1 )
+		{
+			if( this.m_departures[ i ].m_item == item )
+			{
+				this.m_departures.Erase( i );
+			}
+		}
+		for( i = this.m_arrivals.Size() - 1; i >= 0; i -= 1 )
+		{
+			if( this.m_arrivals[ i ].m_item == item )
+			{
+				this.m_arrivals.Erase( i );
+			}
+		}
+	}
+
+	private function Sum( moves : array< SmartLootMoveRequest >, item : ItemID, move : ESmartLootMove ) : Int32
+	{
+		var i, total : Int32;
+		for( i = 0; i < moves.Size(); i += 1 )
+		{
+			if( moves[ i ].m_item == item && moves[ i ].m_move == move )
+			{
+				total += moves[ i ].m_quantity;
+			}
+		}
+		return total;
 	}
 
 	private function HasArrived( item : ItemID ) : Bool
@@ -121,24 +162,26 @@ class SmartLootDisassembler extends IScriptable
 		return false;
 	}
 
-	// Note l'objet et la décision : « butin;source;objet;type;qualité;iconique;prix;quantité;accessoires;décision ».
+	// Note l'objet et la décision : « butin;source;nom;type;qualité;iconique;prix;départs;ajouts;hausses;décision ».
 	private function Decide( departure : SmartLootMoveRequest, player : weak< PlayerPuppet > )
 	{
 		var item : weak< gameItemData >;
-		var parts : array< InnerItemData >;
-		var text, reason : String;
-		text = ( ( "butin;" + NameToString( departure.m_source ) ) + ";" ) + TDBID.ToStringDEBUG( ItemID.GetTDBID( departure.m_item ) );
+		var record : weak< Item_Record >;
+		var text, amounts, reason : String;
 		item = GameInstance.GetTransactionSystem( player.GetGame() ).GetItemData( player, departure.m_item );
+		record = RPGManager.GetItemRecord( departure.m_item );
+		text = ( ( "butin;" + NameToString( departure.m_source ) ) + ";" ) + GetLocalizedItemNameByCName( record.DisplayName() );
+		text = text + ( ";" + EnumValueToString( "gamedataItemType", ( ( Int64 )( RPGManager.GetItemType( departure.m_item ) ) ) ) );
+		amounts = ( ";" + IntToString( this.Sum( this.m_departures, departure.m_item, ESmartLootMove.Departure ) ) ) + ( ( ";" + IntToString( this.Sum( this.m_arrivals, departure.m_item, ESmartLootMove.Arrival ) ) ) + ( ";" + IntToString( this.Sum( this.m_arrivals, departure.m_item, ESmartLootMove.Increase ) ) ) );
 		if( !( item ) )
 		{
-			SmartLootSystem.Trace( text + ";;;;;;;gardé : absent de l'inventaire" );
+			// Le jeu démonte lui-même les armes cassées et consomme les éclats dès leur arrivée.
+			SmartLootSystem.Trace( ( text + ";;;" ) + ( amounts + ";gardé : déjà traité par le jeu" ) );
 			return;
 		}
-		item.GetItemParts( parts );
 		reason = this.GetKeepReason( item, player );
-		text = text + ( ( ";" + EnumValueToString( "gamedataItemType", ( ( Int64 )( item.GetItemType() ) ) ) ) + ( ";" + EnumValueToString( "gamedataQuality", ( ( Int64 )( RPGManager.GetItemDataQuality( item ) ) ) ) ) );
-		text = text + ( ( ";" + BoolToString( RPGManager.IsItemIconic( item ) ) ) + ( ";" + IntToString( RPGManager.CalculateSellPriceItemData( player.GetGame(), player, item ) ) ) );
-		text = text + ( ( ";" + IntToString( departure.m_quantity ) ) + ( ";" + IntToString( parts.Size() ) ) );
+		text = text + ( ( ";" + EnumValueToString( "gamedataQuality", ( ( Int64 )( RPGManager.GetItemDataQuality( item ) ) ) ) ) + ( ";" + BoolToString( RPGManager.IsItemIconic( item ) ) ) );
+		text = text + ( ( ";" + IntToString( RPGManager.CalculateSellPriceItemData( player.GetGame(), player, item ) ) ) + amounts );
 		if( reason == "" )
 		{
 			SmartLootSystem.Trace( text + ";à démonter" );
@@ -198,13 +241,14 @@ class SmartLootDisassembler extends IScriptable
 			}
 			return "prix";
 		}
-		if( type == gamedataItemType.Con_Edible )
+		// Seuls consommables que le jeu permet de démonter.
+		if( type == gamedataItemType.Con_LongLasting )
 		{
-			if( this.m_food )
+			if( this.m_boosters )
 			{
 				return "";
 			}
-			return "nourriture";
+			return "booster";
 		}
 		if( type == gamedataItemType.Prt_Program )
 		{
@@ -226,23 +270,24 @@ class SmartLootDisassembler extends IScriptable
 		{
 			return this.GetTierReason( item, this.m_clothing );
 		}
-		if( category == gamedataItemCategory.Part || category == gamedataItemCategory.WeaponMod )
+		if( SmartLootSystem.IsAttachmentOrMod( type ) )
 		{
 			return this.GetTierReason( item, this.m_mods );
 		}
 		return "hors catégories";
 	}
 
+	// « maximum » : 0 pour jamais, 1 à 5 pour un niveau, 6 pour le niveau 5+.
 	private function GetTierReason( item : weak< gameItemData >, maximum : Int32 ) : String
 	{
-		if( ( maximum > 0 ) && ( this.GetRank( RPGManager.GetItemDataQuality( item ) ) <= ( maximum * 2 ) ) )
+		if( ( maximum > 0 ) && ( this.GetRank( RPGManager.GetItemDataQuality( item ) ) <= Min( maximum * 2, 11 ) ) )
 		{
 			return "";
 		}
 		return "qualité";
 	}
 
-	// Deux rangs par niveau : un objet de niveau 3+ dépasse la limite « niveau 3 ». Une qualité inconnue est gardée.
+	// Deux rangs par niveau : un objet de niveau 3+ dépasse la limite « niveau 3 ». Le 5++ et une qualité inconnue sont gardés.
 	private function GetRank( quality : gamedataQuality ) : Int32
 	{
 		switch( quality )
@@ -265,6 +310,8 @@ class SmartLootDisassembler extends IScriptable
 				return 9;
 			case gamedataQuality.Legendary:
 				return 10;
+			case gamedataQuality.LegendaryPlus:
+				return 11;
 			default:
 				return 99;
 		}
@@ -338,7 +385,7 @@ event OnItemChangedEvent( evt : ItemChangedEvent )
 	OnItemChangedEvent( evt );
 	if( evt.difference > 0 )
 	{
-		SmartLootDisassembler.Report( this, this, ESmartLootMove.Arrival, evt.itemID, evt.difference );
+		SmartLootDisassembler.Report( this, this, ESmartLootMove.Increase, evt.itemID, evt.difference );
 	}
 }
 
