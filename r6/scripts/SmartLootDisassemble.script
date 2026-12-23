@@ -289,17 +289,23 @@ class SmartLootDisassembler extends IScriptable
 		return RPGManager.ConvertCombinedValueToQuality( RPGManager.ConvertQualityToCombinedValue( quality ) + CeilF( RPGManager.GetItemPlus( item ) ) );
 	}
 
-	// « maximum » : 0 pour jamais, 1 à 5 pour un niveau, 6 pour le niveau 5+.
+	// « maximum » : 0 pour jamais, 1 à 5 pour un niveau, 6 pour le niveau 5+, 7 pour le niveau 5++.
 	private function GetTierReason( item : weak< gameItemData >, maximum : Int32 ) : String
 	{
-		if( ( maximum > 0 ) && ( this.GetRank( this.GetQuality( item ) ) <= Min( maximum * 2, 11 ) ) )
+		var limit : Int32;
+		limit = maximum * 2;
+		if( maximum > 5 )
+		{
+			limit = maximum + 5;
+		}
+		if( ( maximum > 0 ) && ( this.GetRank( this.GetQuality( item ) ) <= limit ) )
 		{
 			return "";
 		}
 		return "qualité";
 	}
 
-	// Deux rangs par niveau : un objet de niveau 3+ dépasse la limite « niveau 3 ». Le 5++ et une qualité inconnue sont gardés.
+	// Deux rangs par niveau : un objet de niveau 3+ dépasse la limite « niveau 3 ». Une qualité inconnue est gardée.
 	private function GetRank( quality : gamedataQuality ) : Int32
 	{
 		switch( quality )
@@ -324,6 +330,8 @@ class SmartLootDisassembler extends IScriptable
 				return 10;
 			case gamedataQuality.LegendaryPlus:
 				return 11;
+			case gamedataQuality.LegendaryPlusPlus:
+				return 12;
 			default:
 				return 99;
 		}

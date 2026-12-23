@@ -109,7 +109,7 @@ class SmartLootSettings
 		return text;
 	}
 
-	// Valeur 0 : jamais ; 1 à 5 : niveau le plus haut à démonter ; 6 : niveau 5+.
+	// Valeur 0 : jamais ; 1 à 5 : niveau le plus haut à démonter ; 6 : niveau 5+ ; 7 : niveau 5++.
 	private static function GetTierChoice( id : String, label : String, help : String ) : String
 	{
 		var choices : String;
@@ -120,6 +120,7 @@ class SmartLootSettings
 		choices = choices + ( ";" + SmartLootText.GetGameText( 'Gameplay-RPG-Items-Quality-Epic', "Tier 4" ) );
 		choices = choices + ( ";" + SmartLootText.GetGameText( 'Gameplay-RPG-Items-Quality-Legendary', "Tier 5" ) );
 		choices = choices + ( ";" + SmartLootText.GetGameText( 'Gameplay-RPG-Stats-Tiers-Tier5plus', "Tier 5+" ) );
+		choices = choices + ( ";" + SmartLootText.GetGameText( 'Gameplay-RPG-Stats-Tiers-Tier5plusplus', "Tier 5++" ) );
 		return ( ( ( "choice|" + id ) + ( "|" + label ) ) + ( "|" + help ) ) + ( ( ( "|" + choices ) + ( "|" + IntToString( RoundF( SmartLootSettings.GetDefault( id ) ) ) ) ) + "|-\n" );
 	}
 
