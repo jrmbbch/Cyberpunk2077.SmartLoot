@@ -7,9 +7,9 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 ## Fonctionnalités
 
 - Ramasse le butin proche : objets au sol, corps et conteneurs, dans un rayon de 1 à 15 m
-- Choisit ce qui est ramassé : armes, vêtements, mods et accessoires, bric-à-brac, tout le reste
+- Choisit ce qui est ramassé : armes, vêtements, accessoires et modules, camelote, tout le reste
 - Peut ignorer les conteneurs, ou continuer en véhicule
-- Peut ramasser aussi les objets de quête (sur Non par défaut) ; sinon, laisse intact tout ce qui en contient
+- Peut ramasser aussi les objets de mission (sur Non par défaut) ; sinon, laisse intact tout ce qui en contient
 - Laisse les conteneurs verrouillés, les conteneurs dont la fouille est un vol, les cartes d'accès et les aliments à effet permanent
 - S'arrête pendant les choix de dialogue, les scènes, les danses sensorielles, le mode photo et les séquences avec Johnny
 

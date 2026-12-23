@@ -93,12 +93,12 @@ class SmartLootSettings
 		text = text + ( ( "slider|smartloot.radius|" + SmartLootText.GetRadiusLabel( code ) ) + ( ( "|" + SmartLootText.GetRadiusHelp( code ) ) + ( ( "|1|15|1|" + IntToString( RoundF( SmartLootSettings.GetDefault( "smartloot.radius" ) ) ) ) + "|0| m|smartloot.loot\n" ) ) );
 		text = text + SmartLootSettings.GetToggle( "smartloot.containers", SmartLootText.GetContainersLabel( code ), SmartLootText.GetContainersHelp( code ), "smartloot.loot" );
 		text = text + SmartLootSettings.GetToggle( "smartloot.vehicle", SmartLootText.GetVehicleLabel( code ), "-", "smartloot.loot" );
-		text = text + SmartLootSettings.GetToggle( "smartloot.weapons", SmartLootText.GetWeaponsLabel( code ), "-", "smartloot.loot" );
-		text = text + SmartLootSettings.GetToggle( "smartloot.clothing", SmartLootText.GetClothingLabel( code ), "-", "smartloot.loot" );
-		text = text + SmartLootSettings.GetToggle( "smartloot.mods", SmartLootText.GetModsLabel( code ), "-", "smartloot.loot" );
-		text = text + SmartLootSettings.GetToggle( "smartloot.junk", SmartLootText.GetJunkLabel( code ), "-", "smartloot.loot" );
+		text = text + SmartLootSettings.GetToggle( "smartloot.weapons", SmartLootText.GetGameText( 'UI-Filters-Weapons', "Weapons" ), "-", "smartloot.loot" );
+		text = text + SmartLootSettings.GetToggle( "smartloot.clothing", SmartLootText.GetGameText( 'UI-Filters-Clothes', "Clothing" ), "-", "smartloot.loot" );
+		text = text + SmartLootSettings.GetToggle( "smartloot.mods", SmartLootText.GetGameText( 'UI-Filters-Attachments', "Attachments & Mods" ), "-", "smartloot.loot" );
+		text = text + SmartLootSettings.GetToggle( "smartloot.junk", SmartLootText.GetGameText( 'UI-Filters-Junk', "Junk" ), "-", "smartloot.loot" );
 		text = text + SmartLootSettings.GetToggle( "smartloot.other", SmartLootText.GetOtherLabel( code ), SmartLootText.GetOtherHelp( code ), "smartloot.loot" );
-		text = text + SmartLootSettings.GetToggle( "smartloot.quest", SmartLootText.GetQuestLabel( code ), SmartLootText.GetQuestHelp( code ), "smartloot.loot" );
+		text = text + SmartLootSettings.GetToggle( "smartloot.quest", SmartLootText.GetGameText( 'UI-Filters-QuestItems', "Job Items" ), SmartLootText.GetQuestHelp( code ), "smartloot.loot" );
 		return text;
 	}
 
