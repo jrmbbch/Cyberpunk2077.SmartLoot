@@ -44,6 +44,7 @@ class SmartLootSystem extends ScriptableSystem
 	private var m_quest : Bool;
 	private var m_traced : array< String >;
 	private var m_playerState : String;
+	private var m_disassembler : SmartLootDisassembler;
 
 	// « game » doit venir d'un objet du jeu : GetGameInstance() échoue sans message depuis un mod.
 	public static function Get( game : GameInstance ) : SmartLootSystem
@@ -79,6 +80,20 @@ class SmartLootSystem extends ScriptableSystem
 		{
 			this.m_objects.PushBack( object );
 		}
+	}
+
+	private export function OnSmartLootMoveRequest( request : SmartLootMoveRequest )
+	{
+		this.GetDisassembler().AddMove( request );
+	}
+
+	private function GetDisassembler() : SmartLootDisassembler
+	{
+		if( !( this.m_disassembler ) )
+		{
+			this.m_disassembler = new SmartLootDisassembler;
+		}
+		return this.m_disassembler;
 	}
 
 	// Trace d'essai : une seule fois par objet et par raison.
@@ -136,6 +151,7 @@ class SmartLootSystem extends ScriptableSystem
 		this.m_junk = SmartLootSettings.Get( game, "smartloot.junk" ) > 0.5;
 		this.m_other = SmartLootSettings.Get( game, "smartloot.other" ) > 0.5;
 		this.m_quest = SmartLootSettings.Get( game, "smartloot.quest" ) > 0.5;
+		this.GetDisassembler().LoadSettings( game );
 	}
 
 	public function Tick( player : weak< PlayerPuppet >, run : Int32 )
@@ -158,6 +174,7 @@ class SmartLootSystem extends ScriptableSystem
 			SmartLootSystem.Trace( "objets suivis : " + IntToString( this.m_objects.Size() ) );
 		}
 		this.m_count += 1;
+		this.GetDisassembler().Tick( player );
 		if( this.m_loot && this.CanPlayerLoot( player ) )
 		{
 			for( i = this.m_objects.Size() - 1; i >= 0; i -= 1 )

@@ -292,4 +292,73 @@ class SmartLootText
 		if( code == "th" ) { return "เมื่อปิดจะไม่เก็บ การเก็บอาจทำให้งานคืบหน้า"; }
 		return "When off, they are left to you. Picking them up can advance a job.";
 	}
+
+	public static function GetTierHelp( code : String ) : String
+	{
+		if( code == "fr" ) { return "Niveau le plus élevé démonté parmi les objets ramassés. Les objets iconiques sont toujours gardés."; }
+		if( code == "de" ) { return "Höchste Kategorie, die von aufgesammelten Gegenständen zerlegt wird. Ikonische Gegenstände werden immer behalten."; }
+		if( code == "es-es" ) { return "Nivel más alto que se desmonta entre los objetos recogidos. Los objetos emblemáticos se conservan siempre."; }
+		if( code == "es-mx" ) { return "Nivel más alto que se desarma entre los objetos recogidos. Los objetos emblemáticos se conservan siempre."; }
+		if( code == "it" ) { return "Grado più alto smontato tra gli oggetti raccolti. Gli oggetti iconici vengono sempre conservati."; }
+		if( code == "pt" ) { return "Categoria mais alta desmontada entre os itens coletados. Itens icônicos são sempre mantidos."; }
+		if( code == "pl" ) { return "Najwyższa generacja rozmontowywanych przedmiotów spośród zebranych. Ikoniczne przedmioty są zawsze zachowywane."; }
+		if( code == "ru" ) { return "Самый высокий уровень подобранных предметов, которые разбираются. Культовые предметы всегда сохраняются."; }
+		if( code == "ua" ) { return "Найвища серія підібраних предметів, які розбираються. Культові предмети завжди зберігаються."; }
+		if( code == "cs" ) { return "Nejvyšší úroveň sebraných předmětů, které se rozeberou. Ikonické předměty se vždy ponechají."; }
+		if( code == "hu" ) { return "A felvett tárgyak közül szétszerelt legmagasabb fokozat. Az ikonikus tárgyak mindig megmaradnak."; }
+		if( code == "tr" ) { return "Toplanan eşyalar arasında sökülecek en yüksek düzey. İkonik eşyalar her zaman saklanır."; }
+		if( code == "ar" ) { return "أعلى مستوى يتم تفكيكه من العناصر الملتقطة. يتم الاحتفاظ دائمًا بالعناصر الأيقونية."; }
+		if( code == "ja" ) { return "拾ったアイテムのうち、分解する最大のクラス。アイコニックアイテムは常に残します。"; }
+		if( code == "ko" ) { return "획득한 아이템 중 분해할 최고 티어입니다. 신화 아이템은 항상 보관합니다."; }
+		if( code == "zh-cn" ) { return "拾取的物品中会被拆解的最高阶级。不朽物品始终保留。"; }
+		if( code == "zh-tw" ) { return "拾取的物品中會被拆解的最高階級。獨特物品一律保留。"; }
+		if( code == "th" ) { return "ระดับสูงสุดของไอเทมที่เก็บมาซึ่งจะถูกแยกชิ้นส่วน ไอเทมที่เป็นเอกลักษณ์จะถูกเก็บไว้เสมอ"; }
+		return "Highest tier disassembled among the items you pick up. Iconic items are always kept.";
+	}
+
+	public static function GetPriceHelp( code : String ) : String
+	{
+		if( code == "fr" ) { return "Démonte la camelote ramassée si son prix de vente ne dépasse pas ce montant. À 0, toute la camelote est gardée."; }
+		if( code == "de" ) { return "Zerlegt aufgesammelten Junk, wenn sein Verkaufspreis diesen Betrag nicht übersteigt. Bei 0 wird aller Junk behalten."; }
+		if( code == "es-es" ) { return "Desmonta la chatarra recogida si su precio de venta no supera esta cantidad. Con 0 se conserva toda la chatarra."; }
+		if( code == "es-mx" ) { return "Desarma la chatarra recogida si su precio de venta no supera esta cantidad. Con 0 se conserva toda la chatarra."; }
+		if( code == "it" ) { return "Smonta le cianfrusaglie raccolte se il prezzo di vendita non supera questo importo. Con 0 vengono conservate tutte."; }
+		if( code == "pt" ) { return "Desmonta a tralha coletada se o preço de venda não passar deste valor. Com 0, toda a tralha é mantida."; }
+		if( code == "pl" ) { return "Rozmontowuje zebrane rupiecie, jeśli ich cena sprzedaży nie przekracza tej kwoty. Przy 0 wszystkie rupiecie są zachowywane."; }
+		if( code == "ru" ) { return "Разбирает подобранный мусор, если цена его продажи не выше этой суммы. При 0 весь мусор сохраняется."; }
+		if( code == "ua" ) { return "Розбирає підібраний мотлох, якщо ціна його продажу не вища за цю суму. При 0 увесь мотлох зберігається."; }
+		if( code == "cs" ) { return "Rozebere sebranou veteš, pokud její prodejní cena nepřesahuje tuto částku. Při 0 se veškerá veteš ponechá."; }
+		if( code == "hu" ) { return "Szétszereli a felvett szemetet, ha az eladási ára nem haladja meg ezt az összeget. 0 esetén minden szemét megmarad."; }
+		if( code == "tr" ) { return "Toplanan çöpün satış fiyatı bu tutarı aşmıyorsa söker. 0 olduğunda tüm çöpler saklanır."; }
+		if( code == "ar" ) { return "يفكك الخردة الملتقطة إذا لم يتجاوز سعر بيعها هذا المبلغ. عند 0 يتم الاحتفاظ بكل الخردة."; }
+		if( code == "ja" ) { return "拾ったジャンク品の売却価格がこの金額以下なら分解します。0ならすべて残します。"; }
+		if( code == "ko" ) { return "획득한 잡동사니의 판매 가격이 이 금액 이하이면 분해합니다. 0이면 모두 보관합니다."; }
+		if( code == "zh-cn" ) { return "拾取的垃圾售价不高于此金额时将其拆解。设为 0 时保留所有垃圾。"; }
+		if( code == "zh-tw" ) { return "拾取的廢料售價不高於此金額時將其拆解。設為 0 時保留所有廢料。"; }
+		if( code == "th" ) { return "แยกชิ้นส่วนขยะที่เก็บมาหากราคาขายไม่เกินจำนวนนี้ หากเป็น 0 จะเก็บขยะไว้ทั้งหมด"; }
+		return "Disassembles junk you pick up if its sell price is not above this amount. At 0, all junk is kept.";
+	}
+
+	public static function GetFoodLabel( code : String ) : String
+	{
+		if( code == "fr" ) { return "Nourriture et boissons"; }
+		if( code == "de" ) { return "Essen und Getränke"; }
+		if( code == "es-es" ) { return "Comida y bebidas"; }
+		if( code == "es-mx" ) { return "Comida y bebidas"; }
+		if( code == "it" ) { return "Cibo e bevande"; }
+		if( code == "pt" ) { return "Comida e bebidas"; }
+		if( code == "pl" ) { return "Jedzenie i napoje"; }
+		if( code == "ru" ) { return "Еда и напитки"; }
+		if( code == "ua" ) { return "Їжа та напої"; }
+		if( code == "cs" ) { return "Jídlo a nápoje"; }
+		if( code == "hu" ) { return "Ételek és italok"; }
+		if( code == "tr" ) { return "Yiyecek ve içecekler"; }
+		if( code == "ar" ) { return "الطعام والمشروبات"; }
+		if( code == "ja" ) { return "食べ物と飲み物"; }
+		if( code == "ko" ) { return "음식과 음료"; }
+		if( code == "zh-cn" ) { return "食物和饮料"; }
+		if( code == "zh-tw" ) { return "食物和飲料"; }
+		if( code == "th" ) { return "อาหารและเครื่องดื่ม"; }
+		return "Food and drinks";
+	}
 }

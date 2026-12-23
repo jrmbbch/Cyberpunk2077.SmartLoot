@@ -13,7 +13,7 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 - Laisse les conteneurs verrouillés, les conteneurs dont la fouille est un vol, les cartes d'accès et les aliments à effet permanent
 - S'arrête pendant les choix de dialogue, les scènes, les danses sensorielles, le mode photo et les séquences avec Johnny
 
-Prévu ensuite : le démontage automatique, par catégorie et par qualité.
+En cours : le démontage automatique, par catégorie et par qualité. Ses réglages sont visibles, mais rien n'est encore démonté : le mod note seulement ses décisions dans le journal du jeu.
 
 ## Effet sur les sauvegardes
 

@@ -1,0 +1,350 @@
+﻿@module "SmartLoot"
+
+// Démontage automatique, encore à blanc : la décision est prise et notée dans le journal, rien n'est démonté.
+//
+// Le jeu n'indique pas d'où vient un objet ajouté à l'inventaire. Un objet n'est donc candidat que s'il vient de
+// quitter un corps, un conteneur ou le sol : achats, récompenses, fabrications et accessoires retirés d'une arme
+// n'ont pas de tel départ et sont toujours gardés.
+
+enum ESmartLootMove
+{
+	// L'objet a quitté un corps, un conteneur ou le sol.
+	Departure = 0,
+	// L'objet est arrivé dans l'inventaire du joueur.
+	Arrival = 1,
+	// L'objet a quitté l'inventaire du joueur.
+	PlayerRemoval = 2,
+}
+
+// Mouvement d'un objet. Les évènements du jeu peuvent venir d'un fil de chargement : ils passent par cette demande.
+class SmartLootMoveRequest extends ScriptableSystemRequest
+{
+	var m_move : ESmartLootMove;
+	var m_item : ItemID;
+	var m_quantity : Int32;
+	var m_source : CName;
+	var m_player : weak< PlayerPuppet >;
+	// Instant de réception, en nombre de vérifications.
+	var m_time : Int32;
+}
+
+class SmartLootDisassembler extends IScriptable
+{
+	private var m_departures : array< SmartLootMoveRequest >;
+	private var m_arrivals : array< SmartLootMoveRequest >;
+	// Armes et vêtements sortis de l'inventaire : ramassés de nouveau, ils appartiennent déjà au joueur.
+	private var m_owned : array< ItemID >;
+	private var m_time : Int32;
+	private var m_weapons : Int32;
+	private var m_clothing : Int32;
+	private var m_mods : Int32;
+	private var m_junkPrice : Int32;
+	private var m_food : Bool;
+	private var m_quickhacks : Bool;
+
+	public function LoadSettings( game : GameInstance )
+	{
+		this.m_weapons = RoundF( SmartLootSettings.Get( game, "smartloot.disassemble_weapons" ) );
+		this.m_clothing = RoundF( SmartLootSettings.Get( game, "smartloot.disassemble_clothing" ) );
+		this.m_mods = RoundF( SmartLootSettings.Get( game, "smartloot.disassemble_mods" ) );
+		this.m_junkPrice = RoundF( SmartLootSettings.Get( game, "smartloot.disassemble_junk" ) );
+		this.m_food = SmartLootSettings.Get( game, "smartloot.disassemble_food" ) > 0.5;
+		this.m_quickhacks = SmartLootSettings.Get( game, "smartloot.disassemble_quickhacks" ) > 0.5;
+	}
+
+	public function AddMove( request : SmartLootMoveRequest )
+	{
+		var category : gamedataItemCategory;
+		request.m_time = this.m_time;
+		if( request.m_move == ESmartLootMove.Departure )
+		{
+			this.m_departures.PushBack( request );
+		}
+		else if( request.m_move == ESmartLootMove.Arrival )
+		{
+			this.m_arrivals.PushBack( request );
+		}
+		else
+		{
+			// Un objet empilable garde le même identifiant pour toute la pile : seuls les objets uniques sont retenus.
+			category = RPGManager.GetItemCategory( request.m_item );
+			if( ( category == gamedataItemCategory.Weapon || category == gamedataItemCategory.Clothing ) && !( this.m_owned.Contains( request.m_item ) ) )
+			{
+				this.m_owned.PushBack( request.m_item );
+				if( this.m_owned.Size() > 200 )
+				{
+					this.m_owned.Erase( 0 );
+				}
+			}
+		}
+	}
+
+	// Rapproche les départs des arrivées. L'ordre des deux évènements n'est pas garanti : attendre deux secondes.
+	public function Tick( player : weak< PlayerPuppet > )
+	{
+		var i : Int32;
+		var departure : SmartLootMoveRequest;
+		this.m_time += 1;
+		for( i = this.m_departures.Size() - 1; i >= 0; i -= 1 )
+		{
+			departure = this.m_departures[ i ];
+			if( this.HasArrived( departure.m_item ) )
+			{
+				this.m_departures.Erase( i );
+				this.Decide( departure, player );
+			}
+			else if( ( this.m_time - departure.m_time ) > 4 )
+			{
+				this.m_departures.Erase( i );
+				SmartLootSystem.Trace( "sortie sans arrivée;" + TDBID.ToStringDEBUG( ItemID.GetTDBID( departure.m_item ) ) );
+			}
+		}
+		for( i = this.m_arrivals.Size() - 1; i >= 0; i -= 1 )
+		{
+			if( ( this.m_time - this.m_arrivals[ i ].m_time ) > 4 )
+			{
+				this.m_arrivals.Erase( i );
+			}
+		}
+	}
+
+	private function HasArrived( item : ItemID ) : Bool
+	{
+		var i : Int32;
+		for( i = 0; i < this.m_arrivals.Size(); i += 1 )
+		{
+			if( this.m_arrivals[ i ].m_item == item )
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// Note l'objet et la décision : « butin;source;objet;type;qualité;iconique;prix;quantité;accessoires;décision ».
+	private function Decide( departure : SmartLootMoveRequest, player : weak< PlayerPuppet > )
+	{
+		var item : weak< gameItemData >;
+		var parts : array< InnerItemData >;
+		var text, reason : String;
+		text = ( ( "butin;" + NameToString( departure.m_source ) ) + ";" ) + TDBID.ToStringDEBUG( ItemID.GetTDBID( departure.m_item ) );
+		item = GameInstance.GetTransactionSystem( player.GetGame() ).GetItemData( player, departure.m_item );
+		if( !( item ) )
+		{
+			SmartLootSystem.Trace( text + ";;;;;;;gardé : absent de l'inventaire" );
+			return;
+		}
+		item.GetItemParts( parts );
+		reason = this.GetKeepReason( item, player );
+		text = text + ( ( ";" + EnumValueToString( "gamedataItemType", ( ( Int64 )( item.GetItemType() ) ) ) ) + ( ";" + EnumValueToString( "gamedataQuality", ( ( Int64 )( RPGManager.GetItemDataQuality( item ) ) ) ) ) );
+		text = text + ( ( ";" + BoolToString( RPGManager.IsItemIconic( item ) ) ) + ( ";" + IntToString( RPGManager.CalculateSellPriceItemData( player.GetGame(), player, item ) ) ) );
+		text = text + ( ( ";" + IntToString( departure.m_quantity ) ) + ( ";" + IntToString( parts.Size() ) ) );
+		if( reason == "" )
+		{
+			SmartLootSystem.Trace( text + ";à démonter" );
+		}
+		else
+		{
+			SmartLootSystem.Trace( text + ( ";gardé : " + reason ) );
+		}
+	}
+
+	// Renvoie la raison de garder l'objet, ou un texte vide s'il est à démonter.
+	private function GetKeepReason( item : weak< gameItemData >, player : weak< PlayerPuppet > ) : String
+	{
+		var type : gamedataItemType;
+		var category : gamedataItemCategory;
+		var price : Int32;
+		type = item.GetItemType();
+		category = RPGManager.GetItemCategory( item.GetID() );
+		if( item.HasTag( 'Quest' ) )
+		{
+			return "mission";
+		}
+		if( ( item.HasTag( 'UnequipBlocked' ) || item.HasTag( 'TakeAndEquip' ) ) || item.HasTag( 'HideInUI' ) )
+		{
+			return "protégé";
+		}
+		if( ( item.HasTag( 'PermanentStaminaFood' ) || item.HasTag( 'PermanentMemoryFood' ) ) || item.HasTag( 'PermanentHealthFood' ) )
+		{
+			return "effet permanent";
+		}
+		if( ( RPGManager.IsItemIconic( item ) || item.HasTag( 'IconicWeapon' ) ) || ( RPGManager.GetItemDataQuality( item ) == gamedataQuality.Iconic ) )
+		{
+			return "iconique";
+		}
+		if( RPGManager.IsItemCrafted( item ) || ( item.GetStatValueByType( gamedataStatType.ItemPurchasedAtVendor ) > 0.0 ) )
+		{
+			return "fabriqué ou acheté";
+		}
+		if( this.m_owned.Contains( item.GetID() ) )
+		{
+			return "déjà possédé";
+		}
+		if( RPGManager.IsItemEquipped( player, item.GetID() ) )
+		{
+			return "équipé";
+		}
+		if( !( RPGManager.CanItemBeDisassembled( player.GetGame(), item ) ) )
+		{
+			return "non démontable";
+		}
+		if( type == gamedataItemType.Gen_Junk || type == gamedataItemType.Gen_Jewellery )
+		{
+			price = RPGManager.CalculateSellPriceItemData( player.GetGame(), player, item );
+			if( ( this.m_junkPrice > 0 ) && ( price <= this.m_junkPrice ) )
+			{
+				return "";
+			}
+			return "prix";
+		}
+		if( type == gamedataItemType.Con_Edible )
+		{
+			if( this.m_food )
+			{
+				return "";
+			}
+			return "nourriture";
+		}
+		if( type == gamedataItemType.Prt_Program )
+		{
+			if( this.m_quickhacks )
+			{
+				return "";
+			}
+			return "piratage rapide";
+		}
+		if( type == gamedataItemType.Wea_HeavyMachineGun || type == gamedataItemType.Wea_VehiclePowerWeapon )
+		{
+			return "arme lourde";
+		}
+		if( category == gamedataItemCategory.Weapon )
+		{
+			return this.GetTierReason( item, this.m_weapons );
+		}
+		if( category == gamedataItemCategory.Clothing )
+		{
+			return this.GetTierReason( item, this.m_clothing );
+		}
+		if( category == gamedataItemCategory.Part || category == gamedataItemCategory.WeaponMod )
+		{
+			return this.GetTierReason( item, this.m_mods );
+		}
+		return "hors catégories";
+	}
+
+	private function GetTierReason( item : weak< gameItemData >, maximum : Int32 ) : String
+	{
+		if( ( maximum > 0 ) && ( this.GetRank( RPGManager.GetItemDataQuality( item ) ) <= ( maximum * 2 ) ) )
+		{
+			return "";
+		}
+		return "qualité";
+	}
+
+	// Deux rangs par niveau : un objet de niveau 3+ dépasse la limite « niveau 3 ». Une qualité inconnue est gardée.
+	private function GetRank( quality : gamedataQuality ) : Int32
+	{
+		switch( quality )
+		{
+			case gamedataQuality.Common:
+				return 2;
+			case gamedataQuality.CommonPlus:
+				return 3;
+			case gamedataQuality.Uncommon:
+				return 4;
+			case gamedataQuality.UncommonPlus:
+				return 5;
+			case gamedataQuality.Rare:
+				return 6;
+			case gamedataQuality.RarePlus:
+				return 7;
+			case gamedataQuality.Epic:
+				return 8;
+			case gamedataQuality.EpicPlus:
+				return 9;
+			case gamedataQuality.Legendary:
+				return 10;
+			default:
+				return 99;
+		}
+		return 99;
+	}
+
+	// « quantity » négative ou positive selon le sens : seule sa taille compte.
+	public static function Report( object : weak< GameObject >, player : weak< PlayerPuppet >, move : ESmartLootMove, item : ItemID, quantity : Int32 )
+	{
+		var request : SmartLootMoveRequest;
+		if( SmartLootSystem.Get( object.GetGame() ) )
+		{
+			request = new SmartLootMoveRequest;
+			request.m_move = move;
+			request.m_item = item;
+			request.m_quantity = Abs( quantity );
+			request.m_source = object.GetClassName();
+			request.m_player = player;
+			GameInstance.QueueScriptableSystemRequest( object.GetGame(), 'SmartLootSystem', request );
+		}
+	}
+}
+
+// ---- Départs du butin ----
+
+@wrapMethod(gameLootContainerBase)
+event OnItemRemoveddEvent( evt : ItemBeingRemovedEvent )
+{
+	OnItemRemoveddEvent( evt );
+	SmartLootDisassembler.Report( this, NULL, ESmartLootMove.Departure, evt.itemID, evt.difference );
+}
+
+@wrapMethod(gameLootBag)
+event OnItemRemoveddEvent( evt : ItemBeingRemovedEvent )
+{
+	OnItemRemoveddEvent( evt );
+	SmartLootDisassembler.Report( this, NULL, ESmartLootMove.Departure, evt.itemID, evt.difference );
+}
+
+@wrapMethod(gameItemDropObject)
+event OnItemRemoveddEvent( evt : ItemBeingRemovedEvent )
+{
+	OnItemRemoveddEvent( evt );
+	SmartLootDisassembler.Report( this, NULL, ESmartLootMove.Departure, evt.itemID, evt.difference );
+}
+
+@wrapMethod(ScriptedPuppet)
+event OnItemRemovedEvent( evt : ItemBeingRemovedEvent )
+{
+	OnItemRemovedEvent( evt );
+	// Un personnage encore actif utilise ses propres objets.
+	if( !( this.IsActive() ) && !( this.IsPlayer() ) )
+	{
+		SmartLootDisassembler.Report( this, NULL, ESmartLootMove.Departure, evt.itemID, evt.difference );
+	}
+}
+
+// ---- Inventaire du joueur ----
+
+@wrapMethod(PlayerPuppet)
+event OnItemAddedToInventory( evt : ItemAddedEvent )
+{
+	OnItemAddedToInventory( evt );
+	SmartLootDisassembler.Report( this, this, ESmartLootMove.Arrival, evt.itemID, evt.currentQuantity );
+}
+
+// Un objet empilable déjà possédé change de quantité.
+@wrapMethod(PlayerPuppet)
+event OnItemChangedEvent( evt : ItemChangedEvent )
+{
+	OnItemChangedEvent( evt );
+	if( evt.difference > 0 )
+	{
+		SmartLootDisassembler.Report( this, this, ESmartLootMove.Arrival, evt.itemID, evt.difference );
+	}
+}
+
+@wrapMethod(PlayerPuppet)
+event OnItemBeingRemovedFromInventory( evt : ItemBeingRemovedEvent )
+{
+	OnItemBeingRemovedFromInventory( evt );
+	SmartLootDisassembler.Report( this, this, ESmartLootMove.PlayerRemoval, evt.itemID, evt.difference );
+}
