@@ -349,4 +349,50 @@ class SmartLootText
 		if( code == "th" ) { return "เงิน กระสุน ชิ้นส่วน ของใช้สิ้นเปลือง โปรแกรม แบบแปลน และชาร์ด"; }
 		return "Money, ammo, components, consumables, programs, blueprints and shards.";
 	}
+
+	public static function GetQuestLabel( code : String ) : String
+	{
+		if( code == "fr" ) { return "Objets de quête"; }
+		if( code == "de" ) { return "Questgegenstände"; }
+		if( code == "es-es" ) { return "Objetos de misión"; }
+		if( code == "es-mx" ) { return "Objetos de misión"; }
+		if( code == "it" ) { return "Oggetti delle missioni"; }
+		if( code == "pt" ) { return "Itens de missão"; }
+		if( code == "pl" ) { return "Przedmioty zadań"; }
+		if( code == "ru" ) { return "Предметы заданий"; }
+		if( code == "ua" ) { return "Предмети завдань"; }
+		if( code == "cs" ) { return "Předměty úkolů"; }
+		if( code == "hu" ) { return "Küldetéstárgyak"; }
+		if( code == "tr" ) { return "Görev eşyaları"; }
+		if( code == "ar" ) { return "أغراض المهام"; }
+		if( code == "ja" ) { return "クエスト品"; }
+		if( code == "ko" ) { return "퀘스트 아이템"; }
+		if( code == "zh-cn" ) { return "任务物品"; }
+		if( code == "zh-tw" ) { return "任務物品"; }
+		if( code == "th" ) { return "ไอเทมเควสต์"; }
+		return "Quest items";
+	}
+
+	public static function GetQuestHelp( code : String ) : String
+	{
+		if( code == "fr" ) { return "Sur Non, ils vous sont laissés. Les ramasser peut faire avancer une quête."; }
+		if( code == "de" ) { return "Bei Nein bleiben sie liegen. Das Aufsammeln kann eine Quest voranbringen."; }
+		if( code == "es-es" ) { return "Con No, no se recogen. Recogerlos puede hacer avanzar una misión."; }
+		if( code == "es-mx" ) { return "Con No, no se recogen. Recogerlos puede hacer avanzar una misión."; }
+		if( code == "it" ) { return "Con No, non vengono raccolti. Raccoglierli può far avanzare una missione."; }
+		if( code == "pt" ) { return "Com Não, eles não são coletados. Coletá-los pode fazer uma missão avançar."; }
+		if( code == "pl" ) { return "Przy Nie nie są zbierane. Zebranie ich może posunąć zadanie naprzód."; }
+		if( code == "ru" ) { return "Если выключено, они не собираются. Их сбор может продвинуть задание."; }
+		if( code == "ua" ) { return "Якщо вимкнено, вони не збираються. Їх збирання може просунути завдання."; }
+		if( code == "cs" ) { return "Při volbě Ne se nesbírají. Jejich sebrání může posunout úkol."; }
+		if( code == "hu" ) { return "Kikapcsolva nem gyűjti be őket. Begyűjtésük előreviheti a küldetést."; }
+		if( code == "tr" ) { return "Kapalıyken toplanmaz. Toplamak bir görevi ilerletebilir."; }
+		if( code == "ar" ) { return "عند الإيقاف لا تُلتقط. قد يؤدي التقاطها إلى تقدم المهمة."; }
+		if( code == "ja" ) { return "オフの場合は拾いません。拾うとクエストが進行することがあります。"; }
+		if( code == "ko" ) { return "끄면 줍지 않습니다. 주우면 퀘스트가 진행될 수 있습니다."; }
+		if( code == "zh-cn" ) { return "关闭时不会拾取。拾取后可能会推进任务。"; }
+		if( code == "zh-tw" ) { return "關閉時不會拾取。拾取後可能會推進任務。"; }
+		if( code == "th" ) { return "เมื่อปิดจะไม่เก็บ การเก็บอาจทำให้เควสต์คืบหน้า"; }
+		return "When off, they are left to you. Picking them up can advance a quest.";
+	}
 }

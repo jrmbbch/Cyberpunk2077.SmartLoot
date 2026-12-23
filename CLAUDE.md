@@ -5,7 +5,7 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 ## Propre à ce mod
 
 - Ne démonter que ce que le mod ou le joueur vient de ramasser, jamais le reste de l'inventaire ni les mods rendus par une arme.
-- Inspecter le contenu d'un conteneur avant d'agir, et le laisser intact s'il contient un objet de quête (`gameLootContainerBase.IsQuest()`, étiquette `Quest`).
+- Inspecter le contenu d'un conteneur avant d'agir, et le laisser intact s'il contient un objet de quête, sauf si le joueur a activé l'option correspondante, sur Non par défaut (`gameLootContainerBase.IsQuest()`, étiquette `Quest`).
 - Ne ni ramasser ni démonter les objets étiquetés `UnequipBlocked`, `TakeAndEquip` ou `Permanent…Food`, les cartes d'accès et les mitrailleuses lourdes. Les éclats se ramassent mais ne se démontent pas.
 - Démontage de la nourriture et des programmes : deux options, sur Non par défaut.
 - `OnItemAddedToInventory` se déclenche pour tout ajout, y compris achat, fabrication et récompense : identifier l'origine avant de démonter.
@@ -57,7 +57,7 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 ## Respect de la partie du joueur
 
 - Aucun objet du joueur n'est détruit ou perdu par erreur : en cas de doute, ne rien faire.
-- Ne jamais toucher aux objets de quête ni agir pendant un dialogue, une scène, une danse sensorielle, le mode photo ou une séquence avec Johnny.
+- Ne toucher aux objets de quête que si le joueur l'a demandé par un réglage, et ne jamais les démonter. Ne jamais agir pendant un dialogue, une scène, une danse sensorielle, le mode photo ou une séquence avec Johnny.
 - Pas de traitement à chaque image : réagir à un événement du jeu, ou espacer les vérifications.
 - Le mod peut être retiré sans casser une sauvegarde. Indiquer dans le README ce qu'il y enregistre.
 

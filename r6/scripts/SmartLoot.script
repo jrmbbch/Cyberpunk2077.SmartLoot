@@ -41,6 +41,7 @@ class SmartLootSystem extends ScriptableSystem
 	private var m_mods : Bool;
 	private var m_junk : Bool;
 	private var m_other : Bool;
+	private var m_quest : Bool;
 	private var m_traced : array< String >;
 	private var m_playerState : String;
 
@@ -134,6 +135,7 @@ class SmartLootSystem extends ScriptableSystem
 		this.m_mods = SmartLootSettings.Get( game, "smartloot.mods" ) > 0.5;
 		this.m_junk = SmartLootSettings.Get( game, "smartloot.junk" ) > 0.5;
 		this.m_other = SmartLootSettings.Get( game, "smartloot.other" ) > 0.5;
+		this.m_quest = SmartLootSettings.Get( game, "smartloot.quest" ) > 0.5;
 	}
 
 	public function Tick( player : weak< PlayerPuppet >, run : Int32 )
@@ -195,19 +197,27 @@ class SmartLootSystem extends ScriptableSystem
 		this.Schedule( player, run );
 	}
 
-	// Faux pendant une scène, une danse sensorielle, le mode photo ou une séquence avec Johnny.
+	// Faux pendant un choix de dialogue, une scène, une danse sensorielle, le mode photo ou une séquence avec Johnny.
 	private function CanPlayerLoot( player : weak< PlayerPuppet > ) : Bool
 	{
 		var state : Int32;
+		var dialogs : DialogChoiceHubs;
 		if( player.IsReplacer() || !( ScriptedPuppet.IsAlive( player ) ) )
 		{
 			this.TracePlayerState( "autre personnage ou mort" );
 			return false;
 		}
 		state = PlayerPuppet.GetSceneTier( player );
-		if( ( state >= ( ( Int32 )( gamePSMHighLevel.SceneTier2 ) ) ) && ( state <= ( ( Int32 )( gamePSMHighLevel.SceneTier5 ) ) ) )
+		// SceneTier2 laisse le joueur marcher et ramasser à la main, dans un bar par exemple : le mod y reste actif.
+		if( ( state >= ( ( Int32 )( gamePSMHighLevel.SceneTier3 ) ) ) && ( state <= ( ( Int32 )( gamePSMHighLevel.SceneTier5 ) ) ) )
 		{
 			this.TracePlayerState( "scène " + IntToString( state ) );
+			return false;
+		}
+		dialogs = ( ( DialogChoiceHubs )( GameInstance.GetBlackboardSystem( player.GetGame() ).Get( GetAllBlackboardDefs().UIInteractions ).GetVariant( GetAllBlackboardDefs().UIInteractions.DialogChoiceHubs ) ) );
+		if( dialogs.choiceHubs.Size() > 0 )
+		{
+			this.TracePlayerState( "choix de dialogue" );
 			return false;
 		}
 		if( GameInstance.GetPhotoModeSystem( player.GetGame() ).IsPhotoModeActive() )
@@ -218,7 +228,7 @@ class SmartLootSystem extends ScriptableSystem
 		{
 			return false;
 		}
-		this.TracePlayerState( "libre" );
+		this.TracePlayerState( "libre, scène " + IntToString( state ) );
 		return this.m_vehicle || !( VehicleComponent.IsMountedToVehicle( player.GetGame(), player ) );
 	}
 
@@ -228,7 +238,7 @@ class SmartLootSystem extends ScriptableSystem
 		var container : weak< gameLootContainerBase >;
 		var lockable : weak< gameContainerObjectBase >;
 		var body : weak< ScriptedPuppet >;
-		if( object.IsQuest() )
+		if( object.IsQuest() && !( this.m_quest ) )
 		{
 			return "quête";
 		}
@@ -283,8 +293,8 @@ class SmartLootSystem extends ScriptableSystem
 		transactions.GetItemList( object, items );
 		for( i = 0; i < items.Size(); i += 1 )
 		{
-			// Un seul objet de quête suffit pour laisser l'ensemble au joueur.
-			if( items[ i ].HasTag( 'Quest' ) )
+			// Sauf réglage contraire, un seul objet de quête suffit pour laisser l'ensemble au joueur.
+			if( items[ i ].HasTag( 'Quest' ) && !( this.m_quest ) )
 			{
 				return false;
 			}
@@ -322,6 +332,10 @@ class SmartLootSystem extends ScriptableSystem
 		if( ( item.HasTag( 'UnequipBlocked' ) || item.HasTag( 'TakeAndEquip' ) ) || item.HasTag( 'HideInUI' ) )
 		{
 			return false;
+		}
+		if( item.HasTag( 'Quest' ) )
+		{
+			return this.m_quest;
 		}
 		// Ces aliments sont consommés dès le ramassage : laisser le choix au joueur.
 		if( ( item.HasTag( 'PermanentStaminaFood' ) || item.HasTag( 'PermanentMemoryFood' ) ) || item.HasTag( 'PermanentHealthFood' ) )

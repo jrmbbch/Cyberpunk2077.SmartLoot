@@ -75,7 +75,7 @@ class SmartLootSettings
 		{
 			return 5.0;
 		}
-		if( id == "smartloot.vehicle" )
+		if( id == "smartloot.vehicle" || id == "smartloot.quest" )
 		{
 			return 0.0;
 		}
@@ -98,6 +98,7 @@ class SmartLootSettings
 		text = text + SmartLootSettings.GetToggle( "smartloot.mods", SmartLootText.GetModsLabel( code ), "-", "smartloot.loot" );
 		text = text + SmartLootSettings.GetToggle( "smartloot.junk", SmartLootText.GetJunkLabel( code ), "-", "smartloot.loot" );
 		text = text + SmartLootSettings.GetToggle( "smartloot.other", SmartLootText.GetOtherLabel( code ), SmartLootText.GetOtherHelp( code ), "smartloot.loot" );
+		text = text + SmartLootSettings.GetToggle( "smartloot.quest", SmartLootText.GetQuestLabel( code ), SmartLootText.GetQuestHelp( code ), "smartloot.loot" );
 		return text;
 	}
 
