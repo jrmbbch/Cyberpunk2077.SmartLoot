@@ -9,6 +9,7 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 - Ne ni ramasser ni démonter les objets étiquetés `UnequipBlocked`, `TakeAndEquip` ou `Permanent…Food`, les cartes d'accès et les mitrailleuses lourdes. Les éclats se ramassent mais ne se démontent pas.
 - Démontage de la nourriture et des programmes : deux options, sur Non par défaut.
 - `OnItemAddedToInventory` se déclenche pour tout ajout, y compris achat, fabrication et récompense : identifier l'origine avant de démonter.
+- Pas de critère de visibilité : ramasser à travers une porte ou un mur est accepté, pour ne pas ralentir le jeu.
 - Vérifier de nouveau l'état du joueur juste avant chaque transfert.
 
 ## Langues

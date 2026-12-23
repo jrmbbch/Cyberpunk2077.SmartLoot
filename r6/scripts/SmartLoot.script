@@ -320,7 +320,7 @@ class SmartLootSystem extends ScriptableSystem
 		{
 			animated.OpenForSmartLoot();
 		}
-		SmartLootSystem.Trace( ( ( NameToString( object.GetClassName() ) + ", objets " ) + IntToString( moved ) ) + ( ( ", distance " + FloatToString( Vector4.Distance( object.GetWorldPosition(), player.GetWorldPosition() ) ) ) + ( ", visible " + BoolToString( GameInstance.GetTargetingSystem( player.GetGame() ).IsVisibleTarget( player, object ) ) ) ) );
+		SmartLootSystem.Trace( ( ( NameToString( object.GetClassName() ) + ", objets " ) + IntToString( moved ) ) + ( ", distance " + FloatToString( Vector4.Distance( object.GetWorldPosition(), player.GetWorldPosition() ) ) ) );
 		return true;
 	}
 
