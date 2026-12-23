@@ -79,6 +79,25 @@ class SmartLootSystem extends ScriptableSystem
 		if( object && !( this.m_objects.Contains( object ) ) )
 		{
 			this.m_objects.PushBack( object );
+			this.Claim( object, GameInstance.GetPlayerSystem( object.GetGame() ).GetLocalPlayerMainGameObject() );
+		}
+	}
+
+	private function IsNear( object : weak< GameObject >, player : weak< GameObject > ) : Bool
+	{
+		var difference : Vector4;
+		difference = object.GetWorldPosition() - player.GetWorldPosition();
+		// La limite de hauteur évite de vider l'étage voisin.
+		return ( AbsF( difference.Z ) <= 2.5 ) && ( Vector4.Length( difference ) <= this.m_radius );
+	}
+
+	// Le jeu n'ouvre un corps à la fouille que 2,3 secondes après la mort : un joueur qui enchaîne les combats est déjà
+	// loin. Un corps ou un objet tombé passé dans le rayon reste donc à ramasser pendant vingt secondes.
+	private function Claim( object : weak< GameObject >, player : weak< GameObject > )
+	{
+		if( ( player && !( ( ( gameLootContainerBase )( object ) ) ) ) && this.IsNear( object, player ) )
+		{
+			object.m_smartLootClaim = this.m_count + 40;
 		}
 	}
 
@@ -159,7 +178,7 @@ class SmartLootSystem extends ScriptableSystem
 		var i, looted : Int32;
 		var free : Bool;
 		var object : weak< GameObject >;
-		var difference : Vector4;
+		var distance : Float;
 		var refusal : String;
 		if( run != this.m_run )
 		{
@@ -192,14 +211,14 @@ class SmartLootSystem extends ScriptableSystem
 				}
 				else if( looted < 3 )
 				{
-					difference = object.GetWorldPosition() - player.GetWorldPosition();
-					// La limite de hauteur évite de vider l'étage voisin.
-					if( ( AbsF( difference.Z ) <= 2.5 ) && ( Vector4.Length( difference ) <= this.m_radius ) )
+					this.Claim( object, player );
+					distance = Vector4.Distance( object.GetWorldPosition(), player.GetWorldPosition() );
+					if( this.IsNear( object, player ) || ( ( object.m_smartLootClaim > this.m_count ) && ( distance <= 40.0 ) ) )
 					{
 						refusal = this.GetRefusal( object, player );
 						if( refusal != "" )
 						{
-							this.TraceRefusal( object, Vector4.Length( difference ), refusal );
+							this.TraceRefusal( object, distance, refusal );
 						}
 						else if( this.Loot( object, player ) )
 						{
@@ -207,7 +226,7 @@ class SmartLootSystem extends ScriptableSystem
 						}
 						else
 						{
-							this.TraceRefusal( object, Vector4.Length( difference ), "aucun objet voulu ou transféré" );
+							this.TraceRefusal( object, distance, "aucun objet voulu ou transféré" );
 						}
 					}
 				}
@@ -296,7 +315,7 @@ class SmartLootSystem extends ScriptableSystem
 			return "";
 		}
 		body = ( ( ScriptedPuppet )( object ) );
-		if( body && !( body.IsSmartLootAccessible() ) )
+		if( body && !( body.m_smartLootReady && body.IsSmartLootAccessible() ) )
 		{
 			return "corps non fouillable";
 		}
@@ -343,6 +362,7 @@ class SmartLootSystem extends ScriptableSystem
 		{
 			animated.OpenForSmartLoot();
 		}
+		SmartLootSystem.Trace( "ramassé : " + EntityID.ToDebugString( object.GetEntityID() ) );
 		SmartLootSystem.Trace( ( ( NameToString( object.GetClassName() ) + ", objets " ) + IntToString( moved ) ) + ( ", distance " + FloatToString( Vector4.Distance( object.GetWorldPosition(), player.GetWorldPosition() ) ) ) );
 		return true;
 	}
@@ -430,9 +450,30 @@ function UpdateLootInteraction()
 	UpdateLootInteraction();
 	if( this.IsSmartLootAccessible() )
 	{
+		this.m_smartLootReady = true;
 		SmartLootSystem.Register( this );
 	}
 }
+
+// Suivre le corps dès la mise hors de combat, avant qu'il soit fouillable.
+@wrapMethod(ScriptedPuppet)
+function OnIncapacitated()
+{
+	OnIncapacitated();
+	if( !( this.IsPlayer() ) )
+	{
+		SmartLootSystem.Trace( "vaincu : " + EntityID.ToDebugString( this.GetEntityID() ) );
+		SmartLootSystem.Register( this );
+	}
+}
+
+// Vrai dès que le jeu a ouvert le corps à la fouille.
+@addField(ScriptedPuppet)
+var m_smartLootReady : Bool;
+
+// Jusqu'à quelle vérification l'objet reste à ramasser hors du rayon.
+@addField(GameObject)
+var m_smartLootClaim : Int32;
 
 @addMethod(ScriptedPuppet)
 function IsSmartLootAccessible() : Bool

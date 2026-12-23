@@ -16,6 +16,7 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 - Un ennemi vaincu fait quitter plusieurs fois la même arme : regrouper ces départs avant de démonter.
 - `OnItemAddedToInventory` se déclenche pour tout ajout, y compris achat, fabrication et récompense : identifier l'origine avant de démonter.
 - Pas de critère de visibilité : ramasser à travers une porte ou un mur est accepté, pour ne pas ralentir le jeu.
+- Le jeu n'ouvre un corps à la fouille que 2,3 secondes après la mort (`items.dropSettings.delayBeforeEnablingLootPickUp`). Respecter ce délai, mais retenir le butin tombé dans le rayon pour un joueur qui s'éloigne.
 - Vérifier de nouveau l'état du joueur juste avant chaque transfert.
 
 ## Langues

@@ -442,6 +442,10 @@ event OnItemChangedEvent( evt : ItemChangedEvent )
 	{
 		SmartLootDisassembler.Report( this, this, ESmartLootMove.Increase, evt.itemID, evt.difference );
 	}
+	else
+	{
+		SmartLootSystem.Trace( ( "diminué;" + GetLocalizedItemNameByCName( RPGManager.GetItemRecord( evt.itemID ).DisplayName() ) ) + ( ";" + IntToString( Abs( evt.difference ) ) ) );
+	}
 }
 
 @wrapMethod(PlayerPuppet)
