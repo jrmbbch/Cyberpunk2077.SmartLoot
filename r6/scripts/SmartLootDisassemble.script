@@ -70,7 +70,6 @@ class SmartLootDisassembler extends IScriptable
 		}
 		else
 		{
-			SmartLootSystem.Trace( ( "retiré;" + GetLocalizedItemNameByCName( RPGManager.GetItemRecord( request.m_item ).DisplayName() ) ) + ( ";" + IntToString( request.m_quantity ) ) );
 			if( this.m_disassembled.Contains( request.m_item ) )
 			{
 				this.m_disassembled.Remove( request.m_item );
@@ -120,7 +119,6 @@ class SmartLootDisassembler extends IScriptable
 		{
 			if( ( this.m_time - this.m_arrivals[ i ].m_time ) > 4 )
 			{
-				SmartLootSystem.Trace( ( "reçu;" + GetLocalizedItemNameByCName( RPGManager.GetItemRecord( this.m_arrivals[ i ].m_item ).DisplayName() ) ) + ( ( ";" + IntToString( this.m_arrivals[ i ].m_quantity ) ) + ( ( this.m_arrivals[ i ].m_move == ESmartLootMove.Increase ) ? ( ";hausse" ) : ( ";ajout" ) ) ) );
 				this.m_arrivals.Erase( i );
 			}
 		}
@@ -171,34 +169,14 @@ class SmartLootDisassembler extends IScriptable
 		return false;
 	}
 
-	// Note l'objet et la décision : « butin;source;nom;type;qualité;iconique;prix;départs;ajouts;hausses;décision ».
 	private function Decide( departure : SmartLootMoveRequest, player : weak< PlayerPuppet > )
 	{
 		var item : weak< gameItemData >;
-		var record : weak< Item_Record >;
-		var text, amounts, reason : String;
 		item = GameInstance.GetTransactionSystem( player.GetGame() ).GetItemData( player, departure.m_item );
-		record = RPGManager.GetItemRecord( departure.m_item );
-		text = ( ( "butin;" + NameToString( departure.m_source ) ) + ";" ) + GetLocalizedItemNameByCName( record.DisplayName() );
-		text = text + ( ";" + EnumValueToString( "gamedataItemType", ( ( Int64 )( RPGManager.GetItemType( departure.m_item ) ) ) ) );
-		amounts = ( ";" + IntToString( this.Sum( this.m_departures, departure.m_item, ESmartLootMove.Departure ) ) ) + ( ( ";" + IntToString( this.Sum( this.m_arrivals, departure.m_item, ESmartLootMove.Arrival ) ) ) + ( ";" + IntToString( this.Sum( this.m_arrivals, departure.m_item, ESmartLootMove.Increase ) ) ) );
-		if( !( item ) )
+		// Le jeu démonte lui-même les armes cassées et consomme les éclats dès leur arrivée : il n'y a alors plus d'objet.
+		if( item && this.CanDisassemble( item, player ) )
 		{
-			// Le jeu démonte lui-même les armes cassées et consomme les éclats dès leur arrivée.
-			SmartLootSystem.Trace( ( text + ";;;" ) + ( amounts + ";gardé : déjà traité par le jeu" ) );
-			return;
-		}
-		reason = this.GetKeepReason( item, player );
-		text = text + ( ( ";" + EnumValueToString( "gamedataQuality", ( ( Int64 )( this.GetQuality( item ) ) ) ) ) + ( ";" + BoolToString( RPGManager.IsItemIconic( item ) ) ) );
-		text = text + ( ( ";" + IntToString( RPGManager.CalculateSellPriceItemData( player.GetGame(), player, item ) ) ) + amounts );
-		if( reason == "" )
-		{
-			SmartLootSystem.Trace( text + ";à démonter" );
 			this.Disassemble( item, player );
-		}
-		else
-		{
-			SmartLootSystem.Trace( text + ( ";gardé : " + reason ) );
 		}
 	}
 
@@ -223,12 +201,11 @@ class SmartLootDisassembler extends IScriptable
 		{
 			this.m_disassembled.Erase( 0 );
 		}
-		SmartLootSystem.Trace( ( "démonté;" + GetLocalizedItemNameByCName( RPGManager.GetItemRecord( id ).DisplayName() ) ) + ( ( ";" + IntToString( quantity ) ) + ( ";" + IntToString( item.GetQuantity() ) ) ) );
 		ItemActionsHelper.DisassembleItem( player, id, quantity );
 	}
 
-	// Renvoie la raison de garder l'objet, ou un texte vide s'il est à démonter.
-	private function GetKeepReason( item : weak< gameItemData >, player : weak< PlayerPuppet > ) : String
+	// Vrai si les réglages et les protections permettent de démonter l'objet.
+	private function CanDisassemble( item : weak< gameItemData >, player : weak< PlayerPuppet > ) : Bool
 	{
 		var type : gamedataItemType;
 		var category : gamedataItemCategory;
@@ -237,79 +214,79 @@ class SmartLootDisassembler extends IScriptable
 		category = RPGManager.GetItemCategory( item.GetID() );
 		if( item.HasTag( 'Quest' ) )
 		{
-			return "mission";
+			return false;
 		}
 		if( ( item.HasTag( 'UnequipBlocked' ) || item.HasTag( 'TakeAndEquip' ) ) || item.HasTag( 'HideInUI' ) )
 		{
-			return "protégé";
+			return false;
 		}
 		if( ( item.HasTag( 'PermanentStaminaFood' ) || item.HasTag( 'PermanentMemoryFood' ) ) || item.HasTag( 'PermanentHealthFood' ) )
 		{
-			return "effet permanent";
+			return false;
 		}
 		if( ( RPGManager.IsItemIconic( item ) || item.HasTag( 'IconicWeapon' ) ) || ( RPGManager.GetItemDataQuality( item ) == gamedataQuality.Iconic ) )
 		{
-			return "iconique";
+			return false;
 		}
 		if( RPGManager.IsItemCrafted( item ) || ( item.GetStatValueByType( gamedataStatType.ItemPurchasedAtVendor ) > 0.0 ) )
 		{
-			return "fabriqué ou acheté";
+			return false;
 		}
 		if( this.m_owned.Contains( item.GetID() ) )
 		{
-			return "déjà possédé";
+			return false;
 		}
 		if( RPGManager.IsItemEquipped( player, item.GetID() ) )
 		{
-			return "équipé";
+			return false;
 		}
 		if( !( RPGManager.CanItemBeDisassembled( player.GetGame(), item ) ) )
 		{
-			return "non démontable";
+			return false;
 		}
 		if( type == gamedataItemType.Gen_Junk || type == gamedataItemType.Gen_Jewellery )
 		{
 			price = RPGManager.CalculateSellPriceItemData( player.GetGame(), player, item );
 			if( ( this.m_junkPrice > 0 ) && ( price <= this.m_junkPrice ) )
 			{
-				return "";
+				return true;
 			}
-			return "prix";
+			return false;
 		}
 		// Seuls consommables que le jeu permet de démonter.
 		if( type == gamedataItemType.Con_LongLasting )
 		{
 			if( this.m_boosters )
 			{
-				return "";
+				return true;
 			}
-			return "booster";
+			return false;
 		}
 		if( type == gamedataItemType.Prt_Program )
 		{
 			if( this.m_quickhacks )
 			{
-				return "";
+				return true;
 			}
-			return "piratage rapide";
+			return false;
 		}
 		if( type == gamedataItemType.Wea_HeavyMachineGun || type == gamedataItemType.Wea_VehiclePowerWeapon )
 		{
-			return "arme lourde";
+			return false;
 		}
 		if( category == gamedataItemCategory.Weapon )
 		{
-			return this.GetTierReason( item, this.m_weapons );
+			return this.IsWithinTier( item, this.m_weapons );
 		}
 		if( category == gamedataItemCategory.Clothing )
 		{
-			return this.GetTierReason( item, this.m_clothing );
+			return this.IsWithinTier( item, this.m_clothing );
 		}
 		if( SmartLootSystem.IsAttachmentOrMod( type ) )
 		{
-			return this.GetTierReason( item, this.m_mods );
+			return this.IsWithinTier( item, this.m_mods );
 		}
-		return "hors catégories";
+		return false;
 	}
 
 	// GetItemDataQuality ignore les niveaux « + », portés par une statistique à part. Un cumul inconnu donne Invalid.
@@ -325,7 +302,7 @@ class SmartLootDisassembler extends IScriptable
 	}
 
 	// « maximum » : 0 pour jamais, 1 à 5 pour un niveau, 6 pour le niveau 5+, 7 pour le niveau 5++.
-	private function GetTierReason( item : weak< gameItemData >, maximum : Int32 ) : String
+	private function IsWithinTier( item : weak< gameItemData >, maximum : Int32 ) : Bool
 	{
 		var limit : Int32;
 		limit = maximum * 2;
@@ -335,9 +312,9 @@ class SmartLootDisassembler extends IScriptable
 		}
 		if( ( maximum > 0 ) && ( this.GetRank( this.GetQuality( item ) ) <= limit ) )
 		{
-			return "";
+			return true;
 		}
-		return "qualité";
+		return false;
 	}
 
 	// Deux rangs par niveau : un objet de niveau 3+ dépasse la limite « niveau 3 ». Une qualité inconnue est gardée.
@@ -441,10 +418,6 @@ event OnItemChangedEvent( evt : ItemChangedEvent )
 	if( evt.difference > 0 )
 	{
 		SmartLootDisassembler.Report( this, this, ESmartLootMove.Increase, evt.itemID, evt.difference );
-	}
-	else
-	{
-		SmartLootSystem.Trace( ( "diminué;" + GetLocalizedItemNameByCName( RPGManager.GetItemRecord( evt.itemID ).DisplayName() ) ) + ( ";" + IntToString( Abs( evt.difference ) ) ) );
 	}
 }
 

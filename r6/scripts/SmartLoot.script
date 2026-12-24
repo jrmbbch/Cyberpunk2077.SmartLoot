@@ -42,19 +42,12 @@ class SmartLootSystem extends ScriptableSystem
 	private var m_junk : Bool;
 	private var m_other : Bool;
 	private var m_quest : Bool;
-	private var m_traced : array< String >;
-	private var m_playerState : String;
 	private var m_disassembler : SmartLootDisassembler;
 
 	// « game » doit venir d'un objet du jeu : GetGameInstance() échoue sans message depuis un mod.
 	public static function Get( game : GameInstance ) : SmartLootSystem
 	{
 		return ( ( SmartLootSystem )( GameInstance.GetScriptableSystemsContainer( game ).Get( 'SmartLootSystem' ) ) );
-	}
-
-	public static function Trace( text : String )
-	{
-		ScriptLogError( "[SmartLoot] " + text );
 	}
 
 	// Demande l'inscription d'un objet. Sans effet au menu principal, où le système peut être absent.
@@ -115,31 +108,6 @@ class SmartLootSystem extends ScriptableSystem
 		return this.m_disassembler;
 	}
 
-	// Trace d'essai : une seule fois par objet et par raison.
-	private function TraceRefusal( object : weak< GameObject >, distance : Float, reason : String )
-	{
-		var text : String;
-		if( distance > 3.0 )
-		{
-			return;
-		}
-		text = ( ( "refus " + NameToString( object.GetClassName() ) ) + ( " " + EntityID.ToDebugString( object.GetEntityID() ) ) ) + ( " : " + reason );
-		if( !( this.m_traced.Contains( text ) ) )
-		{
-			this.m_traced.PushBack( text );
-			SmartLootSystem.Trace( text );
-		}
-	}
-
-	private function TracePlayerState( state : String )
-	{
-		if( state != this.m_playerState )
-		{
-			this.m_playerState = state;
-			SmartLootSystem.Trace( "joueur : " + state );
-		}
-	}
-
 	public function Start( player : weak< PlayerPuppet > )
 	{
 		this.m_run += 1;
@@ -179,7 +147,6 @@ class SmartLootSystem extends ScriptableSystem
 		var free : Bool;
 		var object : weak< GameObject >;
 		var distance : Float;
-		var refusal : String;
 		if( run != this.m_run )
 		{
 			return;
@@ -188,10 +155,6 @@ class SmartLootSystem extends ScriptableSystem
 		if( ( this.m_count % 10 ) == 0 )
 		{
 			this.LoadSettings( player.GetGame() );
-		}
-		if( ( this.m_count % 60 ) == 0 )
-		{
-			SmartLootSystem.Trace( "objets suivis : " + IntToString( this.m_objects.Size() ) );
 		}
 		this.m_count += 1;
 		free = this.CanPlayerLoot( player );
@@ -215,18 +178,9 @@ class SmartLootSystem extends ScriptableSystem
 					distance = Vector4.Distance( object.GetWorldPosition(), player.GetWorldPosition() );
 					if( this.IsNear( object, player ) || ( ( object.m_smartLootClaim > this.m_count ) && ( distance <= 40.0 ) ) )
 					{
-						refusal = this.GetRefusal( object, player );
-						if( refusal != "" )
-						{
-							this.TraceRefusal( object, distance, refusal );
-						}
-						else if( this.Loot( object, player ) )
+						if( this.CanLoot( object, player ) && this.Loot( object, player ) )
 						{
 							looted += 1;
-						}
-						else
-						{
-							this.TraceRefusal( object, distance, "aucun objet voulu ou transféré" );
 						}
 					}
 				}
@@ -246,20 +200,17 @@ class SmartLootSystem extends ScriptableSystem
 		var dialogs : DialogChoiceHubs;
 		if( player.IsReplacer() || !( ScriptedPuppet.IsAlive( player ) ) )
 		{
-			this.TracePlayerState( "autre personnage ou mort" );
 			return false;
 		}
 		state = PlayerPuppet.GetSceneTier( player );
 		// SceneTier2 laisse le joueur marcher et ramasser à la main, dans un bar par exemple : le mod y reste actif.
 		if( ( state >= ( ( Int32 )( gamePSMHighLevel.SceneTier3 ) ) ) && ( state <= ( ( Int32 )( gamePSMHighLevel.SceneTier5 ) ) ) )
 		{
-			this.TracePlayerState( "scène " + IntToString( state ) );
 			return false;
 		}
 		dialogs = ( ( DialogChoiceHubs )( GameInstance.GetBlackboardSystem( player.GetGame() ).Get( GetAllBlackboardDefs().UIInteractions ).GetVariant( GetAllBlackboardDefs().UIInteractions.DialogChoiceHubs ) ) );
 		if( dialogs.choiceHubs.Size() > 0 )
 		{
-			this.TracePlayerState( "choix de dialogue" );
 			return false;
 		}
 		if( GameInstance.GetPhotoModeSystem( player.GetGame() ).IsPhotoModeActive() )
@@ -270,56 +221,55 @@ class SmartLootSystem extends ScriptableSystem
 		{
 			return false;
 		}
-		this.TracePlayerState( "libre, scène " + IntToString( state ) );
 		return this.m_vehicle || !( VehicleComponent.IsMountedToVehicle( player.GetGame(), player ) );
 	}
 
-	// Renvoie la raison de laisser l'objet en place, ou un texte vide s'il peut être fouillé.
-	private function GetRefusal( object : weak< GameObject >, player : weak< PlayerPuppet > ) : String
+	// Vrai si l'objet peut être fouillé.
+	private function CanLoot( object : weak< GameObject >, player : weak< PlayerPuppet > ) : Bool
 	{
 		var container : weak< gameLootContainerBase >;
 		var lockable : weak< gameContainerObjectBase >;
 		var body : weak< ScriptedPuppet >;
 		if( object.IsQuest() && !( this.m_quest ) )
 		{
-			return "quête";
+			return false;
 		}
 		container = ( ( gameLootContainerBase )( object ) );
 		if( container )
 		{
 			if( !( this.m_containers ) )
 			{
-				return "conteneurs exclus";
+				return false;
 			}
 			if( container.IsDisabled() )
 			{
-				return "désactivé";
+				return false;
 			}
 			if( container.IsEmpty() )
 			{
-				return "vide";
+				return false;
 			}
 			if( container.IsIllegal() )
 			{
-				return "vol";
+				return false;
 			}
 			if( !( container.IsLogicReady() ) )
 			{
-				return "pas prêt";
+				return false;
 			}
 			lockable = ( ( gameContainerObjectBase )( object ) );
 			if( lockable && lockable.IsLocked( player ) )
 			{
-				return "verrouillé";
+				return false;
 			}
-			return "";
+			return true;
 		}
 		body = ( ( ScriptedPuppet )( object ) );
 		if( body && !( body.m_smartLootReady && body.IsSmartLootAccessible() ) )
 		{
-			return "corps non fouillable";
+			return false;
 		}
-		return "";
+		return true;
 	}
 
 	// Ramasse les objets voulus et renvoie vrai si au moins un l'a été.
@@ -362,8 +312,6 @@ class SmartLootSystem extends ScriptableSystem
 		{
 			animated.OpenForSmartLoot();
 		}
-		SmartLootSystem.Trace( "ramassé : " + EntityID.ToDebugString( object.GetEntityID() ) );
-		SmartLootSystem.Trace( ( ( NameToString( object.GetClassName() ) + ", objets " ) + IntToString( moved ) ) + ( ", distance " + FloatToString( Vector4.Distance( object.GetWorldPosition(), player.GetWorldPosition() ) ) ) );
 		return true;
 	}
 
@@ -462,7 +410,6 @@ function OnIncapacitated()
 	OnIncapacitated();
 	if( !( this.IsPlayer() ) )
 	{
-		SmartLootSystem.Trace( "vaincu : " + EntityID.ToDebugString( this.GetEntityID() ) );
 		SmartLootSystem.Register( this );
 	}
 }
