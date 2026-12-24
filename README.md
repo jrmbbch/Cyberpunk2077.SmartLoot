@@ -2,7 +2,7 @@
 
 Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégorie et par qualité.
 
-> En préparation : aucune version n'est encore disponible.
+> Version 1.0 disponible sur [GitHub](https://github.com/jrmbbch/Cyberpunk2077.SmartLoot/releases). Le mod n'est pas encore publié sur mod.io.
 
 ## Fonctionnalités
 

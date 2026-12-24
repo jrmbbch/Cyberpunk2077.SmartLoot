@@ -2,6 +2,8 @@
 
 ## Non publié
 
+## 1.0 (2026-12-24)
+
 - Le butin proche est ramassé automatiquement, au sol, sur les corps et dans les conteneurs
 - Le butin d'un ennemi vaincu à portée est ramassé même si le joueur s'éloigne aussitôt
 - Le rayon, les conteneurs, les véhicules et les catégories d'objets se règlent dans Settings Hub

@@ -87,7 +87,7 @@ class SmartLootSettings
 		var code : String;
 		var text : String;
 		code = SmartLootText.GetLanguage( game );
-		text = "mod|smartloot|Smart Loot|0.1|JRM|-\n";
+		text = "mod|smartloot|Smart Loot|1.0|JRM|-\n";
 		text = text + ( ( "header|" + SmartLootText.GetLootHeader( code ) ) + "\n" );
 		text = text + SmartLootSettings.GetToggle( "smartloot.loot", SmartLootText.GetLootLabel( code ), SmartLootText.GetLootHelp( code ), "-" );
 		text = text + ( ( "slider|smartloot.radius|" + SmartLootText.GetRadiusLabel( code ) ) + ( ( "|" + SmartLootText.GetRadiusHelp( code ) ) + ( ( "|1|15|1|" + IntToString( RoundF( SmartLootSettings.GetDefault( "smartloot.radius" ) ) ) ) + "|0| m|smartloot.loot\n" ) ) );
