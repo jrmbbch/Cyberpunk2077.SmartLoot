@@ -78,6 +78,7 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 
 ## Livraison
 
+- Une version doit pouvoir être refaite à partir du seul dépôt : archive par `tools/Creer-Archive.ps1`, page mod.io (image, description, fiche) dans `modio/`, à tenir à jour avant le tag.
 - Compiler, essayer en jeu, puis seulement annoncer qu'une fonction marche. Dire ce qui n'a pas été essayé.
 - Tenir à jour `CHANGELOG.md` sous « Non publié » et le README dans le même commit que le changement.
 - Publier sur mod.io ou pousser sur GitHub seulement après accord explicite.

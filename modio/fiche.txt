@@ -1,0 +1,4 @@
+﻿Nom : Smart Loot
+Résumé : Picks up nearby loot automatically and, if you want, disassembles what you do not need.
+Version : 1.0
+Visibilité : privée

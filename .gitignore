@@ -2,3 +2,6 @@
 *.redscripts
 *.redscripts.h64
 REDmodLog.txt
+
+# Archives créées par tools/Creer-Archive.ps1
+dist/
