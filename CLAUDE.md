@@ -2,6 +2,8 @@
 
 Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégorie et par qualité.
 
+Les règles communes à tous les mods sont dans le `CLAUDE.md` du dossier parent.
+
 ## Propre à ce mod
 
 - Ne démonter que ce que le mod ou le joueur vient de ramasser, jamais le reste de l'inventaire ni les mods rendus par une arme.
@@ -19,66 +21,4 @@ Ramassage et démontage automatiques du butin dans Cyberpunk 2077, par catégori
 - Pas de critère de visibilité : ramasser à travers une porte ou un mur est accepté, pour ne pas ralentir le jeu.
 - Le jeu n'ouvre un corps à la fouille que 2,3 secondes après la mort (`items.dropSettings.delayBeforeEnablingLootPickUp`). Respecter ce délai, mais retenir le butin tombé dans le rayon pour un joueur qui s'éloigne.
 - Vérifier de nouveau l'état du joueur juste avant chaque transfert.
-
-## Langues
-
-- Tout texte montré au joueur est traduit dans toutes les langues de texte du jeu, et la langue suit automatiquement celle du jeu, sans réglage dans le mod.
-- Langues à fournir (19) : anglais, français, allemand, espagnol d'Espagne, espagnol d'Amérique latine, italien, portugais du Brésil, polonais, russe, ukrainien, tchèque, hongrois, turc, arabe, japonais, coréen, chinois simplifié, chinois traditionnel, thaï. Si une mise à jour du jeu en ajoute une, l'ajouter.
-- Langue active : `ConfigVarListName` lu par `GameInstance.GetSettingsSystem( game ).GetVar( '/language', 'OnScreen' )`. Les codes ne sont pas homogènes dans les scripts du jeu (`ja`, `ko`, mais `ru-ru`, `ar-ar`) : relever les valeurs en jeu au lieu de les deviner.
-- Langue inconnue ou texte manquant : afficher l'anglais, jamais une clé ni un texte vide.
-- Quand le jeu possède déjà le terme (rareté, type d'objet, bouton…), ne pas le traduire : l'afficher par `GetLocalizedTextByKey`, avec l'anglais en secours (filtres d'inventaire : clés `UI-Filters-…`). Dans une phrase, employer le mot exact du jeu dans chaque langue, relevé dans les fichiers `lang_<langue>_text.archive` du jeu. Ne pas recopier ces fichiers dans le dépôt.
-- Réunir les textes dans `r6/scripts/<Mod>Textes.script`, séparé de la logique : une fonction par texte, une ligne `if( code == "fr" ) { return "…"; }` par langue, puis le texte anglais en dernier `return`. Un texte ajouté ou modifié l'est dans les 19 langues dans le même commit.
-- Avant chaque commit et chaque version, `tools/Verifier-Langues.ps1` doit réussir : il refuse une langue absente, un texte vide ou un séparateur interdit. GitHub le relance à chaque envoi. Ne publier aucune version tant qu'il échoue.
-- Les traductions ne sont pas relues par des joueurs natifs : employer des formulations courtes et simples, et corriger celles qui sont signalées.
-- Écrire des phrases complètes avec un emplacement pour la valeur, sans assembler des morceaux : l'ordre des mots change selon la langue. Vérifier la longueur (allemand, russe) et l'affichage de l'arabe, du thaï et des langues d'Asie de l'Est.
-- Ne pas employer `|`, `;` ni de saut de ligne dans un texte de réglage : ce sont les séparateurs du format d'échange.
-- Page mod.io : en anglais et en français.
-
-## Plateformes
-
-- Un même code pour PC, Mac, PlayStation 5, Xbox Series X|S et Nintendo Switch 2, publié par mod.io.
-- Uniquement des scripts REDmod (`.script`). Aucune dépendance à RED4ext, redscript, Cyber Engine Tweaks, TweakXL, ArchiveXL ou Codeware : ces outils n'existent pas sur console.
-- Toute fonction doit être utilisable entièrement à la manette.
-- Essais faits sur PC, PlayStation 5 et Switch 2. Xbox et Mac sont publiés sans essai : le préciser sur la page du mod.
-
-## Réglages
-
-- Un mod réglable suit le format d'échange `EASYMS1` d'[EasyModSettings](https://github.com/Avi6481/EasyModSettings) : il apparaît ainsi dans Settings Hub comme dans EasyModSettings.
-- Les mods sont compilés séparément et ne peuvent pas s'appeler directement ; ne pas chercher à compiler l'un contre l'autre.
-- Sans menu de réglages installé, le mod fonctionne avec ses valeurs par défaut.
-- N'écrire la valeur par défaut d'un réglage qu'à un seul endroit (`SmartLootSettings.GetDefault`), d'où la description envoyée au menu la reprend. Vérifier en jeu qu'un réglage jamais touché l'affiche bien.
-- Les valeurs sont des faits du jeu (`QuestsSystem`), enregistrés avec la partie. Leur nom commence par celui du mod, et 0 signifie « jamais réglé ».
-- Ne jamais renommer un réglage publié ni changer le sens de ses valeurs : les parties existantes les contiennent.
-
-## Compilation et pièges
-
-- Seuls les fichiers `.script` sont compilés. Le compilateur ignore les `.reds` en annonçant tout de même un succès : compiler aussi un témoin volontairement faux, qui doit échouer.
-- Préférer `@wrapMethod` à `@replaceMethod`, pour cohabiter avec les autres mods. Dans une méthode enveloppée, l'originale s'appelle par son propre nom, et les membres s'atteignent par `this.`.
-- Prendre la `GameInstance` sur un objet du jeu (`player.GetGame()`). `GetGameInstance()` échoue sans message depuis un contrôleur d'interface ou un `ScriptableSystem` ajouté par un mod.
-- `StrReplaceAll` modifie aussi le texte passé en premier argument (constaté en jeu) : ne jamais lui donner une variable réutilisée ensuite, et se méfier de même de `StrReplace`.
-- Les objets peuvent apparaître (`OnGameAttached`) sur un fil de chargement : ne pas y modifier l'état d'un système partagé. Passer par `GameInstance.QueueScriptableSystemRequest`, comme le jeu.
-- `GetPlayerControlledObject()` peut être vide au menu principal : toujours vérifier l'objet avant de s'en servir.
-- Une fonction de tableau s'appelle sur une variable, pas sur le résultat d'une fonction.
-- Préfixer par le nom du mod les classes, méthodes et champs ajoutés, ainsi que les noms de fichiers : deux mods ne doivent pas se heurter.
-- `ScriptLogError` écrit dans `ScriptLogger.log` avec l'option `-logScripts` ; `FTLogWarning` n'y écrit rien. Retirer les traces d'essai avant une version.
-- Essai local : option `-LoadScriptMods`, un dossier par mod dans `r6\c77\<Mod>`, contenant `about.json` et `r6\cache\final.redscripts` avec son `.h64`.
-
-## Respect de la partie du joueur
-
-- Aucun objet du joueur n'est détruit ou perdu par erreur : en cas de doute, ne rien faire.
-- Ne toucher aux objets de quête que si le joueur l'a demandé par un réglage, et ne jamais les démonter. Ne jamais agir pendant un dialogue, une scène, une danse sensorielle, le mode photo ou une séquence avec Johnny.
-- Pas de traitement à chaque image : réagir à un événement du jeu, ou espacer les vérifications.
-- Le mod peut être retiré sans casser une sauvegarde. Indiquer dans le README ce qu'il y enregistre.
-
-## Sources d'autres mods
-
-- Chercher un exemple public avant de multiplier les essais en jeu.
-- Vérifier la licence avant toute reprise. Sans licence libre, étudier seulement le principe et écrire son propre code. Les mods publiés sur Nexus n'autorisent pas la reprise sauf mention contraire.
-- Pour du code sous licence MIT, conserver la mention de droit d'auteur et citer le projet dans le README.
-
-## Livraison
-
-- Une version doit pouvoir être refaite à partir du seul dépôt : archive par `tools/Creer-Archive.ps1`, page mod.io (image, description, fiche) dans `modio/`, à tenir à jour avant le tag.
-- Compiler, essayer en jeu, puis seulement annoncer qu'une fonction marche. Dire ce qui n'a pas été essayé.
-- Tenir à jour `CHANGELOG.md` sous « Non publié » et le README dans le même commit que le changement.
-- Publier sur mod.io ou pousser sur GitHub seulement après accord explicite.
+- La valeur par défaut d'un réglage se trouve dans `SmartLootSettings.GetDefault`, d'où la description envoyée au menu la reprend.
